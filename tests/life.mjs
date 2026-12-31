@@ -1,5 +1,5 @@
 /* الظروف الصعبة: node tests/life.mjs [scene] [filter]
-   تدوير الجهاز، والخروج إلى تطبيق آخر مع ضياع سياق الرسوم، وإنترنت بطيء ومتقطع ومعلّق، ومشهد لا يصل، وانقطاع المقاطع كلها،
+   تدوير الجهاز، والخروج إلى تطبيق آخر مع ضياع سياق الرسوم، وأخف درجة رسم، وإنترنت بطيء ومتقطع ومعلّق، ومشهد لا يصل، وانقطاع المقاطع كلها،
    وحفظ كتم الصوت، والتضمين داخل درس معزول، وأطول النصوص وأقصرها والتشكيل، ورابط بخيارات غريبة، وسرعة الاستجابة للمؤشر والضغط.
    كل فحص في صفحة مستقلة، وتجري معاً. */
 import { context, launch, open, ready, serve, SHOTS, SOFT } from './lib.mjs';
@@ -16,6 +16,8 @@ const look = page => page.evaluate(() => ({
 }));
 const until = (page, state) => page.evaluate(s => __game.run(60, () => __game.machine.state === s), state);
 const manual = (page, on) => page.evaluate(v => { __game.manual = v; }, on);
+/* ينتهي ظهور الشاشات واختفاؤها قبل المقارنة: زمنها حقيقي، لا زمن اللعبة */
+const calm = page => page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => null))).then(() => null));
 const start = async page => { await manual(page, true); await page.click('[data-act=start]'); await wait(120); };
 
 /* لعبة من سؤالين في مشهدين، وroute يتحكم في وصول ملفات الثاني */
@@ -54,9 +56,7 @@ const TESTS = {
     await ready(page); await start(page); await until(page, 'shuffle'); await page.evaluate(() => __game.run(1.5)); await manual(page, false); await wait(300);
     const hide = v => page.evaluate(h => { Object.defineProperty(document, 'hidden', { get: () => h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, v);
     await hide(true); await wait(600);
-    /* ينتهي ظهور شاشة الإيقاف قبل المقارنة */
-    const calm = () => page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)).then(() => null));
-    await calm();
+    await calm(page);
     const a = await look(page);
     t(a.paused && a.audio === 'suspended', 'الوقت والصوت يقفان عند الخروج', a);
     await manual(page, true); await page.evaluate(() => __game.step(0)); await page.screenshot({ path: SHOTS + `life-${scene}-before.png` });
@@ -67,7 +67,7 @@ const TESTS = {
       return was && !gl.isContextLost();
     });
     t(lost === true, 'سياق الرسوم ضاع ثم عاد', lost);
-    await hide(false); await wait(300); await calm(); await page.evaluate(() => __game.step(0)); await page.screenshot({ path: SHOTS + `life-${scene}-after.png` });
+    await hide(false); await wait(300); await calm(page); await page.evaluate(() => __game.step(0)); await page.screenshot({ path: SHOTS + `life-${scene}-after.png` });
     const diff = await page.evaluate(async ([a, b]) => {
       const load = async s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = new OffscreenCanvas(422, 195), g = c.getContext('2d'); g.drawImage(i, 0, 0, 422, 195); return g.getImageData(0, 0, 422, 195).data; };
       const [x, y] = await Promise.all([load(a), load(b)]); let s = 0; for (let i = 0; i < x.length; i++) s += Math.abs(x[i] - y[i]); return s / x.length;
@@ -107,6 +107,27 @@ const TESTS = {
     await shot('shards-slow');
     t(bad === 0, `صحن لم يكتمل مقطع كسره يتلاشى ولا يبقى سليماً (${cut} مقاطع قُطعت)`, bad);
     return { errors: errors.filter(e => !/CONTEXT_LOST|context lost/i.test(e)), ctx: own };
+  },
+
+  async 'أخف درجة'(t) {
+    /* الجوال الضعيف يرى الصورة نفسها: اللحظة الواحدة بالدرجة الكاملة، ثم بأخف درجة، ثم بالكاملة من جديد */
+    const { page, errors, ctx } = await open(browser, srv.url, 'phone', `seed=life&level=hard&scene=${scene}`);
+    await ready(page); await start(page);
+    const shot = async q => { await page.evaluate(async v => { __game.setQuality(v); __game.step(0); await __game.settle(); }, q); return (await page.screenshot({ scale: 'css' })).toString('base64'); };
+    /* أكبر فرق في مربع 30×30 بكسل، من 255، على الألوان الثلاثة */
+    const far = (a, b) => page.evaluate(async s => {
+      const load = async x => { const i = new Image(); i.src = 'data:image/png;base64,' + x; await i.decode(); const c = new OffscreenCanvas(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0); return { d: g.getImageData(0, 0, i.width, i.height).data, w: i.width, h: i.height }; };
+      const [x, y] = await Promise.all(s.map(load)); let m = 0;
+      for (let ty = 0; ty + 30 <= x.h; ty += 30) for (let tx = 0; tx + 30 <= x.w; tx += 30) { let k = 0; for (let j = ty; j < ty + 30; j++) for (let i = tx; i < tx + 30; i++) for (let c = 0; c < 3; c++) k += Math.abs(x.d[(j * x.w + i) * 4 + c] - y.d[(j * x.w + i) * 4 + c]); m = Math.max(m, k / 2700); }
+      return +m.toFixed(1);
+    }, [a, b]);
+    const choose = ok => page.evaluate(async o => { __game.choose(__game.match.round.plates.find(p => p.state === 'hidden' && p.correct === o).id); await __game.run(3); await __game.settle(); }, ok);
+    for (const [name, go] of [['النظر', async () => { await until(page, 'look'); await page.evaluate(() => __game.run(1)); }], ['التقديم', async () => { await until(page, 'pick'); await choose(true); }], ['الطباخ', async () => { await until(page, 'pick'); await choose(false); }]]) {
+      await go(); await calm(page); const [a, b, c] = [await shot(0), await shot(2), await shot(0)], [light, back] = [await far(a, b), await far(a, c)];
+      t(light < 20 && back < 1.5, `${name}: الصورة نفسها (أكبر فرق ${light} من 255، وبعد العودة إلى الدرجة الكاملة ${back})`, [light, back]);
+    }
+    t(await page.evaluate(() => !__game.stage.ground.isCachedAsTexture), 'بعد العودة تتحرك أضواء الخلفية كل إطار');
+    return { errors, ctx };
   },
 
   async 'إنترنت بطيء'(t) {
@@ -206,8 +227,8 @@ const TESTS = {
     await page.reload(); await ready(page);
     const b = await page.evaluate(() => { __game.audio.unlock(); return [__game.audio.muted, __game.audio.master.gain.value]; });
     t(b[0] && b[1] === 0, 'يُحفظ الكتم للمرة القادمة', b);
-    await page.click('#mute'); await wait(300);
-    t(await page.evaluate(() => !__game.audio.muted && __game.audio.master.gain.value > 0.5), 'يعود الصوت بضغطة');
+    await page.click('#mute');
+    t(await page.waitForFunction(() => !__game.audio.muted && __game.audio.master.gain.value > 0.5, null, { timeout: 2000 }).then(() => true, () => false), 'يعود الصوت بضغطة');
     return { errors, ctx };
   },
 

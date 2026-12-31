@@ -1,7 +1,7 @@
 /* المسرح: يركّب الطبقات فوق بعضها كل إطار من أرقام الحالة. لا يعرف قواعد اللعب.
    المشهد (scene) يأتي من الجلد: إما الأشكال المؤقتة وإما الطبقات المصوّرة، وبينهما الواجهة نفسها. */
 
-import { BlurFilter, Container, Graphics, Sprite, Texture } from '../../vendor/pixi.min.mjs';
+import { BlurFilter, Container, Graphics, Rectangle, Sprite, Texture } from '../../vendor/pixi.min.mjs';
 import { CORE, OVERSCAN } from './camera.js';
 import { plateFrame, platePoint } from './pose.js';
 import { clamp, lerp, outBack, outCubic, ramp, smooth } from '../core/ease.js';
@@ -26,12 +26,14 @@ export class Stage {
     this.root = C();
     this.world = C();
     this.far = C();                      /* كل ما يصيبه التضبيب عند التقديم */
+    this.ground = C();                   /* ما لا يتحرك من المشهد: الخلفية والطاولة */
     this.backdrop = C(); this.table = C(); this.under = C(); this.halo = C(); this.bodies = C(); this.air = C();
     this.cards = C(); this.stand = C(); this.hero = C(); this.tag = C(); this.chefLayer = C(); this.boardLayer = C(); this.hud = C();
     this.front = C();                    /* الطبق الطائر إلى النقاط: يعبر أمام لوحة السؤال */
     this.veil = new Sprite(Texture.WHITE);
     this.veil.anchor.set(0.5); this.veil.tint = 0x050403;
-    this.far.addChild(this.backdrop, this.table, this.under, this.halo, this.bodies, this.air);
+    this.ground.addChild(this.backdrop, this.table);
+    this.far.addChild(this.ground, this.under, this.halo, this.bodies, this.air);
     /* بطاقات الأجوبة تبقى مقروءة والخلفية مضببة. وبطاقة الطبق الذي يُصب عليه فوقه حتى يطير */
     this.world.addChild(this.far, this.cards, this.stand, this.hero, this.tag);
     this.root.addChild(this.world, this.chefLayer, this.boardLayer, this.hud, this.front, this.veil);
@@ -42,19 +44,21 @@ export class Stage {
     this.buildHud();
   }
 
-  /* درجة الأداء. الأخف: الخلفية تُجمع في صورة واحدة تُحدَّث عشرين مرة في الثانية، والتضبيب أخشن، ولا ضبابية حركة */
+  /* درجة الأداء. الأخف: الخلفية والطاولة وأضواؤهما تُجمع في صورة واحدة تُحدَّث عشرين مرة في الثانية، والتضبيب أخشن، ولا ضبابية حركة */
   setQuality(q) {
     this.quality = q;
     this.blur.quality = q ? 2 : 3;
-    this.cached = false;
+    this.cached = null;
   }
 
-  cacheBackdrop() {
+  cacheGround() {
     const on = this.quality === 2;
     if (this.cached !== on) {
-      this.backdrop.cacheAsTexture(on ? { resolution: Math.min(1, this.view.res), antialias: false } : false);
-      this.cached = on;
-    } else if (on && this.frame % 3 === 0) this.backdrop.updateCacheTexture();
+      /* ما تراه الشاشة وحده، وحوله هامش لحركة الكاميرا */
+      this.ground.boundsArea = on ? this.seen : null;
+      this.ground.cacheAsTexture(on ? { resolution: Math.min(1, this.view.res), antialias: false } : false);
+      this.cached = on; this.fresh = this.time;
+    } else if (on && this.time - this.fresh > 0.045) { this.ground.updateCacheTexture(); this.fresh = this.time; }
   }
 
   /* ---------- المقاسات ---------- */
@@ -65,6 +69,9 @@ export class Stage {
     this.root.position.set(w / 2, h / 2);
     this.root.scale.set(s);
     this.veil.width = w / s + 4; this.veil.height = h / s + 4;
+    this.seen = new Rectangle(-v.hw - EDGE, -v.hh - EDGE, (v.hw + EDGE) * 2, (v.hh + EDGE) * 2);
+    this.far.filterArea = this.seen;      /* مساحة التضبيب معلنة: لو تُركت للحساب لأخطأ فيها حين تكون الأرض صورة واحدة */
+    this.cached = null;
     if (this.scene) this.scene.resize?.(v);
   }
 
@@ -74,12 +81,14 @@ export class Stage {
   setScene(scene) {
     if (this.scene === scene) return;
     for (const l of [this.backdrop, this.table, this.air, this.stand, this.boardLayer]) l.removeChildren();
+    if (this.scene?.underMask) this.scene.table.addChild(this.scene.underMask);      /* يعود إلى مشهده ليُمحى معه */
     this.scene = scene; this.cached = null;
     if (!scene) return;
     this.backdrop.addChild(scene.backdrop); this.table.addChild(scene.table);
     if (scene.air) this.air.addChild(scene.air);
     if (scene.stand) this.stand.addChild(scene.stand.view);
     this.under.mask = scene.underMask || null;
+    if (scene.underMask) this.far.addChildAt(scene.underMask, 1);      /* خارج الطاولة: قد تكون هي صورة واحدة */
     if (scene.board.view) this.boardLayer.addChild(scene.board.view);
     for (const h of this.hats) h.destroy();
     this.hats = [];
@@ -311,7 +320,7 @@ export class Stage {
     this.backdrop.position.set(Math.sin(t * 0.21) * 5 - x * 0.4, Math.sin(t * 0.17 + 1) * 3 - y * 0.35);
     this.updatePlates(dt);
     this.scene.update(S, dt, this);
-    this.cacheBackdrop();
+    this.cacheGround();
     this.updateHud(dt);
     if (S.focus > 0.004) { this.blur.strength = 9 * S.focus * this.view.s * 1.6; this.blur.resolution = [0.5, 0.4, 0.3][this.quality]; if (!this.far.filters?.length) this.far.filters = [this.blur]; }
     else if (this.far.filters?.length) this.far.filters = [];
@@ -320,6 +329,7 @@ export class Stage {
 }
 
 const S_hidden = S => S.hideInk;
+const EDGE = 60;                        /* أبعد ما تتحرك إليه الكاميرا عن الوسط (دخول المشهد 26) والخلفية معها */
 /* الهالة الذهبية حول الصحن: لونها، وشدتها، وقطرها بأنصاف أقطار الصحن */
 const HALO = { tint: 0xffb84d, gain: 0.62, size: 4.4 };
 const SETTLED = 0.86;                   /* حجم البطاقة بعد أن تستقر في صفها */
