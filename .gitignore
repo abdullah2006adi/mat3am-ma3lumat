@@ -1,0 +1,16 @@
+# لا يُرفع إلى المستودع العام إلا ما في هذه القائمة. كل ملف جديد يبقى على الجهاز ما لم يُضف هنا.
+# لا تُرفع ملفات Unreal ولا EXR، ولا الصور المرجعية، ولا سكربتات التصوير، ولا ملفات العمل.
+/*
+!/.github/
+!/.gitignore
+!/game/
+!/tests/
+!/tools/
+!/package.json
+!/package-lock.json
+!/README.md
+!/ASSETS.md
+__pycache__/
+*.exr
+*.uasset
+*.umap

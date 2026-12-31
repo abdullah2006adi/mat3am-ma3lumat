@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>صحون الإجابات</title>
+<meta name="description" content="لعبة تعليمية عربية: انظر إلى الأجوبة على الصحون، وتابعها بعينك بعد الخلط، ثم اختر الصحيح.">
+<meta name="theme-color" content="#0a0806">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/plex-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="loading">
+<canvas id="stage" aria-label="طاولة اللعب"></canvas>
+<div id="insets" aria-hidden="true"></div>
+
+<div id="buttons">
+  <button type="button" id="mute" data-act="mute" aria-label="كتم الصوت"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5z" fill="currentColor"/><g class="on" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path d="M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/></g><path class="x" d="m15.5 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+  <button type="button" id="pauseBtn" data-act="pause" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24"><path d="M7.5 5.5h3v13h-3zm6 0h3v13h-3z" fill="currentColor"/></svg></button>
+</div>
+
+<section class="screen on" id="loading" aria-live="polite"><div class="load"><div id="bar"></div><p>تُجهَّز المائدة</p></div></section>
+
+<section class="screen" id="start" inert>
+  <div class="panel hero">
+    <h1 id="gameName"></h1>
+    <p class="lead">انظر إلى الأجوبة، وتابع صحونها بعينك، ثم اختر الصحيح.</p>
+    <div class="choose">
+      <div id="levels" role="radiogroup" aria-label="المستوى"></div>
+      <button type="button" class="primary" data-act="start">ابدأ</button>
+      <button type="button" class="link" data-act="credits">المصادر</button>
+    </div>
+  </div>
+</section>
+
+<section class="screen dim" id="pause" inert>
+  <div class="panel small">
+    <h2>توقّف مؤقت</h2>
+    <p class="lead">الأجوبة مخفية حتى تعود.</p>
+    <button type="button" class="primary" data-act="resume">متابعة</button>
+    <button type="button" class="ghost" data-act="quit">الخروج إلى البداية</button>
+  </div>
+</section>
+
+<section class="screen dim" id="result" inert>
+  <div class="panel result">
+    <header><p class="big"><span id="resScore">0</span><small>من <span id="resMax">0</span></small></p><h2 id="resTitle"></h2></header>
+    <ol id="resList"></ol>
+    <footer>
+      <button type="button" class="primary" data-act="again">إعادة</button>
+      <button type="button" class="ghost" id="changeLevel" data-act="quit">تغيير المستوى</button>
+      <button type="button" class="ghost" id="toLesson" data-act="home" hidden>رجوع إلى الدرس</button>
+    </footer>
+  </div>
+</section>
+
+<section class="screen dim" id="credits" inert>
+  <div class="panel result"><header><h2>المصادر</h2></header><ul id="credList"></ul><footer><button type="button" class="primary" data-act="back">رجوع</button></footer></div>
+</section>
+
+<section class="screen dim" id="error" inert><div class="panel small"><h2>تعذّر التشغيل</h2><p class="lead" id="errText"></p><button type="button" class="primary" data-act="reload">إعادة المحاولة</button></div></section>
+
+<div id="busy" role="status"><i></i><p>تُجهَّز المائدة</p></div>
+
+<div id="rotate" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><rect class="ph" x="42" y="26" width="36" height="66" rx="7"/><path d="M96 44a42 42 0 0 1-8 44m0 0 11-2m-11 2-2-11"/></g></svg><p>أدر جهازك أفقياً لتتسع المائدة</p></div>
+<noscript>تحتاج اللعبة إلى تفعيل JavaScript.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

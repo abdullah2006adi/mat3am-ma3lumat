@@ -1,0 +1,215 @@
+{
+ "files": {
+  "correct": [
+   "correct.mp3"
+  ],
+  "point": [
+   "point.mp3"
+  ],
+  "complete": [
+   "complete.mp3"
+  ],
+  "answers": [
+   "answers.mp3"
+  ],
+  "ambience-theatre": [
+   "ambience-theatre.mp3"
+  ],
+  "settle": [
+   "settle-1.mp3",
+   "settle-2.mp3",
+   "settle-3.mp3",
+   "settle-4.mp3",
+   "settle-5.mp3"
+  ],
+  "clink": [
+   "clink-1.mp3",
+   "clink-2.mp3",
+   "clink-3.mp3",
+   "clink-4.mp3"
+  ],
+  "flip": [
+   "flip-1.mp3",
+   "flip-2.mp3",
+   "flip-3.mp3",
+   "flip-4.mp3"
+  ],
+  "lift": [
+   "lift-1.mp3",
+   "lift-2.mp3",
+   "lift-3.mp3"
+  ],
+  "slide": [
+   "slide.mp3"
+  ],
+  "crack": [
+   "crack-1.mp3",
+   "crack-2.mp3",
+   "crack-3.mp3"
+  ],
+  "break": [
+   "break-1.mp3",
+   "break-2.mp3",
+   "break-3.mp3",
+   "break-4.mp3",
+   "break-5.mp3"
+  ],
+  "wrong": [
+   "wrong.mp3"
+  ],
+  "tick": [
+   "tick-1.mp3",
+   "tick-2.mp3"
+  ],
+  "hover": [
+   "hover-1.mp3",
+   "hover-2.mp3"
+  ],
+  "click": [
+   "click.mp3"
+  ],
+  "board": [
+   "board.mp3"
+  ],
+  "whoosh": [
+   "whoosh-1.mp3",
+   "whoosh-2.mp3"
+  ],
+  "pour-theatre": [
+   "pour-theatre.mp3"
+  ],
+  "chef-sad": [
+   "chef-sad.mp3"
+  ],
+  "settle.wood": [
+   "settle.wood-1.mp3",
+   "settle.wood-2.mp3",
+   "settle.wood-3.mp3",
+   "settle.wood-4.mp3",
+   "settle.wood-5.mp3"
+  ],
+  "settle.marble": [
+   "settle.marble-1.mp3",
+   "settle.marble-2.mp3",
+   "settle.marble-3.mp3",
+   "settle.marble-4.mp3",
+   "settle.marble-5.mp3"
+  ],
+  "slide.wood": [
+   "slide.wood.mp3"
+  ],
+  "slide.marble": [
+   "slide.marble.mp3"
+  ],
+  "slide.velvet": [
+   "slide.velvet.mp3"
+  ],
+  "lid-up-palace": [
+   "lid-up-palace-1.mp3",
+   "lid-up-palace-2.mp3",
+   "lid-up-palace-3.mp3"
+  ],
+  "lid-down-palace": [
+   "lid-down-palace-1.mp3",
+   "lid-down-palace-2.mp3",
+   "lid-down-palace-3.mp3"
+  ],
+  "clink-palace": [
+   "clink-palace-1.mp3",
+   "clink-palace-2.mp3",
+   "clink-palace-3.mp3"
+  ],
+  "break-palace": [
+   "break-palace-1.mp3",
+   "break-palace-2.mp3",
+   "break-palace-3.mp3",
+   "break-palace-4.mp3"
+  ],
+  "pour-kitchen": [
+   "pour-kitchen.mp3"
+  ],
+  "pour-library": [
+   "pour-library.mp3"
+  ],
+  "pour-garden": [
+   "pour-garden.mp3"
+  ],
+  "pour-palace": [
+   "pour-palace.mp3"
+  ],
+  "ambience-kitchen": [
+   "ambience-kitchen.mp3"
+  ],
+  "ambience-library": [
+   "ambience-library.mp3"
+  ],
+  "ambience-garden": [
+   "ambience-garden.mp3"
+  ],
+  "ambience-palace": [
+   "ambience-palace.mp3"
+  ],
+  "touch": [
+   "touch-1.mp3",
+   "touch-2.mp3",
+   "touch-3.mp3"
+  ],
+  "touch-kitchen": [
+   "touch-kitchen-1.mp3",
+   "touch-kitchen-2.mp3",
+   "touch-kitchen-3.mp3"
+  ],
+  "touch-palace": [
+   "touch-palace-1.mp3",
+   "touch-palace-2.mp3",
+   "touch-palace-3.mp3"
+  ],
+  "chef-angry": [
+   "chef-angry.mp3"
+  ],
+  "chef-disappointed": [
+   "chef-disappointed.mp3"
+  ],
+  "chef-proud": [
+   "chef-proud.mp3"
+  ]
+ },
+ "loops": {
+  "slide": [
+   0.2,
+   3.8
+  ],
+  "slide.wood": [
+   0.2,
+   3.8
+  ],
+  "slide.marble": [
+   0.2,
+   3.8
+  ],
+  "slide.velvet": [
+   0.2,
+   3.8
+  ],
+  "ambience-theatre": [
+   0.2,
+   26.2
+  ],
+  "ambience-kitchen": [
+   0.2,
+   24.2
+  ],
+  "ambience-library": [
+   0.2,
+   32.2
+  ],
+  "ambience-garden": [
+   0.2,
+   30.2
+  ],
+  "ambience-palace": [
+   0.2,
+   28.2
+  ]
+ }
+}
