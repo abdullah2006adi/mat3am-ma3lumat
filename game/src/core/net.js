@@ -27,10 +27,10 @@ function guard() {
 }
 
 /* يحمّل الملف كاملاً. part تُستدعى بما وصل منه، من 0 إلى 1 */
-export const load = (url, part) => retry(async () => {
+export const load = (url, part, how) => retry(async () => {
   const stop = guard();
   try {
-    const r = await fetch(url, { signal: stop.signal });
+    const r = await fetch(url, { ...how, signal: stop.signal });
     alive();
     if (!r.ok) throw new Error(`${String(url).split('/').pop()}: ${r.status}`);
     const size = +r.headers.get('content-length') || 0, reader = r.body.getReader(), parts = [];
@@ -46,7 +46,7 @@ export const load = (url, part) => retry(async () => {
   } finally { live.delete(stop); }
 });
 
-export const loadJson = async url => JSON.parse(await (await load(url)).text());
+export const loadJson = async (url, how) => JSON.parse(await (await load(url, null, how)).text());
 
 /* ينتظر العمل، لكن لا أكثر من المهلة */
 export const within = (ms, job) => Promise.race([Promise.resolve(job).catch(() => null), rest(ms)]);

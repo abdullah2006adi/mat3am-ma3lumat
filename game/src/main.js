@@ -179,7 +179,8 @@ async function boot() {
   const steps = 5, small = 0.1; let done = 0; const tick = v => { ui.progress(small * ++done / steps); return v; };
 
   const [init, cam, credits] = await Promise.all([host.hello().then(tick), json('assets/common/camera.json').then(tick), json('credits.json').then(tick), loadFonts(BASE).then(tick)]);
-  const raw = init?.questions?.length ? { questions: init.questions } : await json(questionFile());
+  /* no-cache: يسأل المتصفح الموقع عن الملف كل مرة، فيظهر تعديل الأسئلة فور نشره */
+  const raw = init?.questions?.length ? { questions: init.questions } : await loadJson(new URL(questionFile(), BASE), { cache: 'no-cache' });
   const check = checkQuestions(raw, { scenes: CFG.SCENE_ORDER });
   for (const e of check.errors) console.info(`[الأسئلة] ${e.q}: ${e.message}`);
   questions = check.valid;

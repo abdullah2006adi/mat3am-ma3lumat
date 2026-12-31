@@ -11,7 +11,11 @@ mkdirSync(SHOTS, { recursive: true });
 
 const freePort = () => new Promise(r => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => r(port)); }); });
 
+/* لاختبار النسخة المنشورة بدل التي على الجهاز: GAME_URL=https://…/suhoon/ */
+const LIVE = process.env.GAME_URL || '', OWN = LIVE ? [new URL(LIVE).hostname] : ['127.0.0.1', 'localhost'];
+
 export async function serve(extra = []) {
+  if (LIVE) return { url: LIVE, stop() {} };
   const port = await freePort(), p = spawn(process.execPath, [ROOT + 'tools/serve.mjs', '--port', String(port), ...extra], { stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((ok, no) => { p.stdout.once('data', ok); p.once('exit', () => no(new Error('الخادم لم يعمل'))); });
   return { url: `http://127.0.0.1:${port}/`, stop: () => p.kill() };
@@ -48,7 +52,7 @@ export async function open(browser, url, screen = 'desktop', query = '', before 
   page.on('pageerror', e => errors.push('استثناء: ' + (e.stack || e.message)));
   page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/GPU stall due to ReadPixels|queueSerial/.test(m.text())) errors.push(`${m.type()}: ${m.text()}`); });
   page.on('requestfailed', r => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') errors.push('طلب فشل: ' + r.url() + ' ' + r.failure()?.errorText); });
-  page.on('request', r => { const u = new URL(r.url()); if (!['127.0.0.1', 'localhost'].includes(u.hostname) && !['data:', 'blob:'].includes(u.protocol)) errors.push('اتصال خارجي: ' + r.url()); });
+  page.on('request', r => { const u = new URL(r.url()); if (!OWN.includes(u.hostname) && !['data:', 'blob:'].includes(u.protocol)) errors.push('اتصال خارجي: ' + r.url()); });
   await page.goto(url + '?test=1&' + query);
   return { page, ctx, errors };
 }
