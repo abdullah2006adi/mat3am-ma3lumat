@@ -26,6 +26,8 @@ body:not([data-screen=play]) #pauseBtn{display:none}
 /* أول ظهور للمسرح: ينكشف على مهل */
 #loading{background:#050403}
 #loading:not(.on){transition:opacity .9s ease,visibility 0s .9s}
+/* والعبارة وشريطها يسبقان الغطاء كي لا يبقيا باهتين فوق العنوان */
+#loading:not(.on) .load{opacity:0;transition:opacity .18s ease}
 /* التعتيم خلف العنوان والأزرار وحدها: لا يبدأ إلا أسفل صف الصحون كي لا يظهر حدّه عليها */
 #start{background:radial-gradient(46vh 17vh at 50% 11%,rgba(5,4,3,.62),rgba(5,4,3,.5) 45%,rgba(5,4,3,0)),linear-gradient(180deg,rgba(5,4,3,.55),rgba(5,4,3,.3) 16%,rgba(5,4,3,.08) 29%,rgba(5,4,3,.05) 57%,rgba(5,4,3,.16) 61%,rgba(5,4,3,.46) 67%,rgba(5,4,3,.62) 72%,rgba(5,4,3,.8))}
 /* الحديقة مضيئة: التعتيم الثقيل يوسّخ رخامها الأبيض، فيخفّ هنا ويدفأ، وتحمل البطاقات نصها بقاعها الداكن */
