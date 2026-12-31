@@ -1,7 +1,7 @@
 /* يراقب سرعة العرض ويختار درجة الأداء: منطق خالص بلا رسم، ليُختبر وحده.
    الدرجات: 0 كاملة، 1 أخف، 2 أخفها.
    ينزل خلال ثانية إلى ثانيتين حين يعجز الجهاز، ولا يصعد بعدها كي لا تتذبذب الصورة.
-   الاستثناء: المتصفح نفسه قد يقف عند 30 إطاراً (توفير الطاقة في iPhone). هناك لا ينفع التخفيف، فتعود الجودة كما بدأت. */
+   الاستثناء: المتصفح نفسه قد يقف عند 30 إطاراً (توفير الطاقة في iPhone). هناك لا ينفع التخفيف، فتعود الجودة كاملة. */
 
 const WINDOW = 1;           /* مدة كل قياس بالثواني */
 const OPENING = 1;          /* تُهمل أول الأمر: الصور والمقاطع ما زالت تُنقل إلى كرت الشاشة */
@@ -12,8 +12,7 @@ const CAP = 28;             /* سقف المتصفح لا ينزل بالسرع�
 const STALL = 0.25;         /* توقف عابر (تحميل أو تبديل نافذة) لا يدخل في القياس */
 
 export class Pace {
-  /* start: الدرجة التي يبدأ منها الجهاز. seen: كم ثانية قيست حتى الآن */
-  constructor(start = 0) { this.grade = this.start = start; this.base = 0; this.seen = 0; this.capped = false; this.clear(OPENING); }
+  constructor() { this.grade = 0; this.base = 0; this.capped = false; this.clear(OPENING); }
 
   clear(skip) { this.t = this.n = this.bad = 0; this.skip = skip; }
   move(grade) { this.grade = grade; this.clear(SETTLE); return grade; }
@@ -22,7 +21,7 @@ export class Pace {
   feed(dt) {
     if (!(dt > 0) || dt > STALL) return null;
     if (this.skip > 0) { this.skip -= dt; return null; }
-    this.t += dt; this.seen += dt; this.n++;
+    this.t += dt; this.n++;
     if (this.t < WINDOW) return null;
     const fps = this.n / this.t; this.t = this.n = 0;
 
@@ -33,7 +32,7 @@ export class Pace {
       this.base = 0;
       if (!useless) return null;
       this.capped = true;
-      return this.move(this.start);
+      return this.move(0);
     }
 
     if (this.grade === 2) return null;
@@ -43,23 +42,4 @@ export class Pace {
   }
 
   lower(fps, grade) { if (!this.capped) this.base = fps; return this.move(grade); }
-}
-
-/* يوفّر بطارية الهاتف وحرارته بلا فرق تراه العين: شاشات 120 هرتز تُرسم 60 مرة في الثانية، وحين لا يتحرك إلا الأجواء (شاشة البداية، وانتظار اختيار اللاعب، والإيقاف) تكفي 30.
-   feed تعيد الزمن المتراكم حين يحين الرسم، وإلا صفراً. calm: لا حركة الآن */
-const FAST = 0.0092, SLOW = 0.030;      /* أقل زمن بين رسمين، وأقل قليلاً من الفترة نفسها لأن مواعيد الشاشة تتذبذب */
-const REST = 1;                         /* تهدأ الحركة ثانية كاملة قبل التوفير، وتعود السرعة فوراً مع أول حركة */
-
-export class Thrift {
-  constructor(on) { this.on = on; this.debt = this.still = 0; }
-
-  get resting() { return this.on && this.still >= REST; }
-
-  feed(dt, calm) {
-    this.debt += dt;
-    this.still = calm ? this.still + dt : 0;
-    if (this.on && this.debt < (this.resting ? SLOW : FAST)) return 0;
-    const d = this.debt; this.debt = 0;
-    return d;
-  }
 }

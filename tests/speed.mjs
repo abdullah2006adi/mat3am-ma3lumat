@@ -1,4 +1,4 @@
-/* الحجم والسرعة: node tests/speed.mjs [scene] [size|speed|pace|saver|cost]
+/* الحجم والسرعة: node tests/speed.mjs [scene] [size|speed|pace|cost]
    الحجم: ما يُحمَّل حتى شاشة البداية، ثم ما يزيد حتى نهاية أول سؤال. الحد 10 ميغابايت لكل منهما، والميغابايت مليون بايت كما يعدّها المتصفح.
    ملفات النص تُحسب مضغوطة كما يرسلها GitHub Pages، والصور والمقاطع والأصوات كما هي.
    السرعة: لعب بالزمن الحقيقي بسرعة شاشة هذا الجهاز، مع إبطاء المعالج لمحاكاة جهاز أضعف، وعدّ الإطارات المتأخرة في كل مرحلة.
@@ -61,7 +61,7 @@ async function pace() {
   const slow = () => { const raf = requestAnimationFrame.bind(window); window.requestAnimationFrame = f => raf(t => { const a = performance.now(); f(t); while (performance.now() - a < 45); }); };
   const cap = () => { const raf = requestAnimationFrame.bind(window), q = []; let next = 0; const tick = t => { if (t >= next - 3) { next = Math.max(next + 1000 / 30, t); for (const f of q.splice(0)) f(t); } raf(tick); }; raf(tick); window.requestAnimationFrame = f => q.push(f); };
   for (const [name, init, good] of [
-    ['جهاز ضعيف: ينزل إلى أخف درجة', slow, w => w.length === 2 && w[1][1] < 0.82 && w[1][0] < 4],
+    ['جهاز ضعيف: ينزل إلى أخف درجة', slow, w => w.length === 2 && w[1][1] < 0.72 && w[1][0] < 4],
     ['سقف 30 من المتصفح: تعود الجودة كاملة', cap, w => w.at(-1)[1] === 1 && w.length > 1 && w.at(-1)[0] < 8],
     ['جهاز سريع: لا يتغير شيء', () => {}, w => w.length === 1],
   ]) {
@@ -73,25 +73,6 @@ async function pace() {
     say(good(w), `${name} (${w.map(([t, k]) => `${t.toFixed(1)} ث: ${Math.round(k * 100)}٪ من العرض`).join('، ')})`);
     await ctx.close();
   }
-}
-
-/* توفير البطارية: كم مرة تُرسم الشاشة في الثانية؟ الجوال: كل إطاراته وهو يقيس نفسه، ثم 30 والمشهد ساكن، ثم كلها حين يبدأ اللعب. والكمبيوتر كلها دائماً */
-async function saver(screen) {
-  const ctx = await context(browser, screen), page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
-  await page.addInitScript(() => {
-    const P = WebGL2RenderingContext.prototype, raf = requestAnimationFrame.bind(window), C = globalThis.__count = { all: 0, drawn: 0 }; let hit = false;
-    for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced']) { const f = P[k]; P[k] = function (...a) { hit = true; return f.apply(this, a); }; }
-    const tick = () => { C.all++; if (hit) C.drawn++; hit = false; raf(tick); }; raf(tick);
-  });
-  await page.goto(`${srv.url}?seed=saver&level=easy&scene=${scene}`);
-  await page.waitForFunction(() => document.body.dataset.screen === 'start', null, { timeout: 40000 });
-  const rate = async sec => { const a = await page.evaluate(() => ({ ...__count, t: performance.now() })); await wait(sec * 1000); const b = await page.evaluate(() => ({ ...__count, t: performance.now() })), s = (b.t - a.t) / 1000; return { drawn: (b.drawn - a.drawn) / s, all: (b.all - a.all) / s }; };
-  await wait(1000); const early = await rate(3); await wait(5500); const calm = await rate(3);
-  await page.click('[data-act=start]'); await wait(1500); const play = await rate(3);
-  await page.click('#pauseBtn'); await wait(1800); const held = await rate(2);
-  const show = r => `${r.drawn.toFixed(0)}/${r.all.toFixed(0)}`, busy = r => r.drawn > Math.min(50, r.all * 0.9), slow = r => r.drawn > 24 && r.drawn < 36;
-  say(!errors.length && busy(early) && busy(play) && (screen === 'desktop' ? busy(calm) && busy(held) : slow(calm) && slow(held)), `${screen}: رسوم الثانية من إطاراتها: أول شاشة البداية ${show(early)}، ثم ${show(calm)}، اللعب ${show(play)}، الإيقاف ${show(held)} ${errors.slice(0, 2)}`);
-  await ctx.close();
 }
 
 /* زمن الإطار نفسه. المعالج: زمن الخطوة كاملة. الكرت: يُرسم الإطار أربعين مرة ثم تُقرأ نقطة واحدة، فلا تعود إلا وقد أتم الكرت رسمها كلها */
@@ -135,7 +116,6 @@ const all = !only;
 if (all || only === 'size') { await size('desktop'); await size('phone'); }
 if (all || only === 'speed') { await speed('desktop', 1, 58); await speed('ipad', 2, 58); await speed('phone', 4, 30); }
 if (all || only === 'pace') await pace();
-if (all || only === 'saver') await Promise.all([saver('phone'), saver('desktop')]);
 if (all || only === 'cost') { await cost('desktop'); await cost('ipad'); await cost('phone'); }
 await browser.close(); srv.stop();
 process.exit(failed ? 1 : 0);

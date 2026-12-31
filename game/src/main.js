@@ -8,7 +8,7 @@ import { loadJson } from './core/net.js';
 import { outCubic } from './core/ease.js';
 import { Machine, Match, plateCounts } from './core/match.js';
 import { warmLayout } from './core/shuffle.js';
-import { Pace, Thrift } from './core/pace.js';
+import { Pace } from './core/pace.js';
 import { checkQuestions } from './core/questions-check.js';
 import { Cancelled, Clock } from './app/clock.js';
 import { Camera } from './app/camera.js';
@@ -36,17 +36,13 @@ const store = { get(k) { try { return localStorage.getItem('suhoon.' + k); } cat
 
 /* ---------- الشاشة ---------- */
 /* درجات الأداء: 0 كاملة، 1 أخف، 2 أخفها. أقصى عدد بكسلات لكل درجة.
-   النص لا ينزل عن بكسلين لكل نقطة على الجوال، ولا عن بكسل على الكمبيوتر، في أي درجة.
-   والجوال يبدأ من عدد أقل: شاشته صغيرة، والزائد لا تراه العين وتدفع ثمنه البطارية */
-const PIXELS = [4.4e6, 2.1e6, 1.35e6], PHONE_PIXELS = [2.1e6, 1.7e6, 1.35e6];
-const isPhone = () => Math.min(innerWidth, innerHeight) < 500;
-/* جوال ذاكرته 4 جيجا أو أقل: يبدأ من الدرجة الثانية، وبلا تنعيم إضافي يأخذ وحده ثلثي ذاكرة الرسم */
-const LEAN = isPhone() && (navigator.deviceMemory || 8) <= 4;
-let quality = +LEAN;
+   النص لا ينزل عن بكسلين لكل نقطة على الجوال، ولا عن بكسل على الكمبيوتر، في أي درجة */
+const PIXELS = [4.4e6, 2.1e6, 1.35e6];
+let quality = 0;
 function fit() {
   if (!stage) return;
   const w = innerWidth, h = innerHeight, cs = getComputedStyle(document.getElementById('insets')), px = k => parseFloat(cs[k]) || 0;
-  const phone = isPhone(), dpr = Math.max(1, Math.min(devicePixelRatio || 1, phone ? 3 : 2, Math.sqrt((phone ? PHONE_PIXELS : PIXELS)[quality] / (w * h))));
+  const phone = Math.min(w, h) < 500, dpr = Math.max(1, Math.min(devicePixelRatio || 1, phone ? 3 : 2, Math.sqrt(PIXELS[quality] / (w * h))));
   renderer.resize(w, h, dpr);
   stage.resize(w, h, dpr, { t: px('paddingTop'), r: px('paddingRight'), b: px('paddingBottom'), l: px('paddingLeft') });
   room();
@@ -59,14 +55,9 @@ function fit() {
 const room = () => ui.room(S.chef?.stay ? skin.chefWidth(S.chef.mood) : 0);
 
 /* يخفّض المؤثرات حين يعجز الجهاز، ولا يمس وضوح النصوص. يبدأ القياس وشاشة البداية ظاهرة */
-const pace = new Pace(quality), thrift = new Thrift(matchMedia('(pointer: coarse)').matches);
-/* لا شيء يتحرك غير الأجواء. ولا توفير قبل أن تُقاس قدرة الجهاز، وإلا بدا أسرع من حقيقته */
-function calm() {
-  if (pace.seen < 6 || S.chef && !S.chef.stay || !['start', 'pick', 'result'].includes(machine.state)) return clock.paused;
-  return clock.paused || clock.tasks.size === (machine.state === 'pick' ? 1 : 0) && S.plates.every(p => Math.abs(p.hover - p.hoverTo) < 0.01);
-}
+const pace = new Pace();
 function watch(dt) {
-  if (TEST || document.hidden || skin.loading || thrift.resting) return;
+  if (TEST || document.hidden || skin.loading) return;
   const q = pace.feed(dt);
   if (q !== null) setQuality(q);
 }
@@ -197,11 +188,11 @@ async function boot() {
   ui.credits(credits);
 
   const canvas = document.getElementById('stage');
-  renderer = await autoDetectRenderer({ canvas, preference: 'webgl', antialias: !LEAN, backgroundColor: 0x050403, width: innerWidth, height: innerHeight, resolution: 1, autoDensity: false, powerPreference: 'high-performance', eventMode: 'none' });
+  renderer = await autoDetectRenderer({ canvas, preference: 'webgl', antialias: true, backgroundColor: 0x050403, width: innerWidth, height: innerHeight, resolution: 1, autoDensity: false, powerPreference: 'high-performance', eventMode: 'none' });
   tick();
   const camera = new Camera(cam);
   stage = new Stage({ renderer, camera, state: S });
-  stage.clock = clock; stage.setQuality(quality);
+  stage.clock = clock;
   skin = new Skin({ stage, camera, base: BASE, films: FILMS });
   input = new Input({ canvas, stage, state: S, machine, clock, audio });
   director = new Director({ clock, state: S, machine, skin, audio, input });
@@ -235,14 +226,13 @@ async function boot() {
     const real = Math.max(0, (now - last) / 1000); last = now;
     if (globalThis.__game?.manual) return;
     watch(real - spent / 1000); frame = real * 1000; spent = 0;
-    const dt = thrift.feed(real, calm());
-    if (dt) step(Math.min(0.05, dt));
+    step(Math.min(0.05, real));
   };
   requestAnimationFrame(loop);
 
   /* أدوات الاختبار الآلي: تظهر فقط مع ?test=1 */
   if (TEST) globalThis.__game = {
-    manual: false, every: 1, setQuality, thrift, pace, S, clock, machine, stage, skin, input, director, audio, renderer, CFG, step,
+    manual: false, every: 1, setQuality, S, clock, machine, stage, skin, input, director, audio, renderer, CFG, step,
     get match() { return current; }, get ready() { return ready; },
     choose: id => input.choose(S.plates[id]),
     /* يدفع الزمن خطوة خطوة حتى يتحقق الشرط أو تنقضي المدة. every: يُرسم واحد من كل كذا خطوة */
