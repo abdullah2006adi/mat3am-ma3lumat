@@ -120,9 +120,9 @@ const TESTS = {
       t(await page.evaluate(() => document.body?.dataset.screen === 'loading' && !!document.querySelector('#loading.on p')?.offsetWidth), 'شاشة التحميل ظاهرة أثناء الانتظار');
       await page.waitForFunction(() => globalThis.__game?.ready || document.body.dataset.screen === 'error', null, { timeout: 60000, polling: 100 });
       const first = (Date.now() - t0) / 1000;
-      /* الشريط يمشي مع ما يصل: لا يتراجع، ولا يقف */
-      const bar = await page.evaluate(() => { let back = 0, stall = 0; for (let i = 1; i < __bar.length; i++) { if (__bar[i][1] < __bar[i - 1][1]) back++; if (i > 1) stall = Math.max(stall, __bar[i][0] - __bar[i - 1][0]); } return { back, stall: Math.round(stall), steps: __bar.length, end: __bar.at(-1)[1] }; });
-      t(!bar.back && bar.stall < 2000 && bar.steps > 20 && bar.end > 0.99, `شريط التحميل يتقدم مع ما يصل (${bar.steps} خطوة، وأطول وقوف ${(bar.stall / 1000).toFixed(1)} ث)`, bar);
+      /* الشريط يمشي مع ما يصل: لا يتراجع، ولا يقف، ولا يقفز. عدد خطواته يتبع عدد ملفات المشهد، فلا يُحاسَب عليه */
+      const bar = await page.evaluate(() => { let back = 0, stall = 0, jump = 0; for (let i = 1; i < __bar.length; i++) { if (__bar[i][1] < __bar[i - 1][1]) back++; if (i > 1) stall = Math.max(stall, __bar[i][0] - __bar[i - 1][0]); jump = Math.max(jump, __bar[i][1] - __bar[i - 1][1]); } return { back, stall: Math.round(stall), jump: +jump.toFixed(2), steps: __bar.length, end: __bar.at(-1)[1] }; });
+      t(!bar.back && bar.stall < 2000 && bar.jump < 0.25 && bar.end > 0.99, `شريط التحميل يتقدم مع ما يصل (${bar.steps} خطوة، أكبرها ${Math.round(bar.jump * 100)}٪، وأطول وقوف ${(bar.stall / 1000).toFixed(1)} ث)`, bar);
       await page.click('[data-act=start]');
       let busy = false; const t1 = Date.now();
       while (Date.now() - t1 < 45000) { const s = await look(page); busy ||= s.busy; if (s.state === 'question' || s.state === 'look') break; await wait(200); }
