@@ -7,4 +7,7 @@ const file = new URL('../game/index.html', import.meta.url), html = readFileSync
 const name = GAME_NAME.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const out = html.replace(/<title>[^<]*/, () => '<title>' + name).replace(/(property="og:title" content=")[^"]*/, (_, a) => a + name);
 if (out !== html) writeFileSync(file, out);
+/* والاسم الذي يظهر تحت الأيقونة بعد التثبيت */
+const app = new URL('../game/manifest.webmanifest', import.meta.url), m = JSON.parse(readFileSync(app, 'utf8'));
+if (m.name !== GAME_NAME) writeFileSync(app, JSON.stringify({ ...m, name: GAME_NAME, short_name: GAME_NAME }, null, 2) + '\n');
 console.log('اسم اللعبة: ' + GAME_NAME);
