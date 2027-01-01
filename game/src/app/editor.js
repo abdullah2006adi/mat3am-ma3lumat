@@ -4,11 +4,12 @@
 import { LEVELS, QUESTIONS_PER_GAME, SCENE_ORDER } from '../../settings.js';
 import { checkQuestions } from '../core/questions-check.js';
 import { parseText, readFile, tableToQuestions, writeFile } from '../core/sheet.js';
+import { toHash } from '../core/link.js';
 import { $, count, el } from './ui.js';
 
 const most = k => Math.max(...Object.values(LEVELS).map(l => l[k]));
 const GROUPS = { correct: { title: 'الإجابات الصحيحة', hint: 'إجابة صحيحة', boxes: most('correct') }, wrong: { title: 'الإجابات غير الصحيحة', hint: 'إجابة غير صحيحة', boxes: most('wrong') } };
-const MAX_BOXES = 16;
+const MAX_BOXES = 16, LONG_LINK = 4000;      /* رابط أطول من ذلك قد تقطعه بعض تطبيقات المراسلة */
 const FORMAT = 'اجعل في الصف الأول العناوين: «السؤال»، ثم «إجابة صحيحة» لكل عمود صحيح، ثم «إجابة غير صحيحة» لكل عمود غير صحيح.';
 const howMany = n => count(n, 'سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالاً');
 
@@ -28,6 +29,7 @@ export class Editor {
     on('#editReset', () => this.reset());
     on('#editImport', () => this.file.click());
     on('#editExport', () => this.export());
+    on('#editShare', () => this.share());
     this.file.addEventListener('change', () => { const f = this.file.files[0]; this.file.value = ''; if (f) this.import(f); });
     this.list.addEventListener('input', e => { this.grow(e.target); this.touch(); });
     this.list.addEventListener('change', () => this.check());
@@ -43,7 +45,7 @@ export class Editor {
 
   get cards() { return [...this.list.querySelectorAll('.card')]; }
   fill(questions) { for (const c of this.cards) c.remove(); for (const q of questions) this.add(q); this.check(); }
-  touch() { this.dirty = true; $('#editCancel').textContent = 'إلغاء'; this.sure = false; this.number(); }
+  touch() { this.dirty = true; $('#editCancel').textContent = 'إلغاء'; this.sure = false; this.number(); if (this.sharing) this.say(); }      /* رابط ما قبل التعديل لا يبقى ظاهراً */
 
   /* ---------- البطاقة ---------- */
   add(q = {}, before = this.plus) {
@@ -112,14 +114,34 @@ export class Editor {
   /* ---------- الأزرار ---------- */
   say(text = '', buttons = [], bad = false) {
     this.note.replaceChildren(el('p', '', text), ...buttons.map(([t, f]) => { const b = el('button', 'ghost', t); b.type = 'button'; b.addEventListener('click', f); return b; }));
-    this.note.hidden = !text; this.note.classList.toggle('bad', bad);
+    this.note.hidden = !text; this.note.classList.toggle('bad', bad); this.sharing = false;
   }
 
-  commit() {
+  /* القائمة إن كانت صالحة كلها، وإلا يظهر السبب ويعود null */
+  valid(failed) {
     const { list, bad } = this.check();
-    if (!list.length) return this.say('أضف سؤالاً واحداً على الأقل.', [], true);
-    if (bad.length) { bad[0].scrollIntoView({ block: 'center' }); return this.say(`لم يُحفظ بعد: ${$('.ask .name', bad[0]).textContent} يحتاج إلى تصحيح أو حذف. السبب مكتوب تحته.`, [], true); }
-    this.save(list);
+    if (list.length && !bad.length) return list;
+    bad[0]?.scrollIntoView({ block: 'center' });
+    this.say(list.length ? `${failed}: ${$('.ask .name', bad[0]).textContent} يحتاج إلى تصحيح أو حذف. السبب مكتوب تحته.` : 'أضف سؤالاً واحداً على الأقل.', [], true);
+    return null;
+  }
+
+  commit() { const list = this.valid('لم يُحفظ بعد'); if (list) this.save(list); }
+
+  /* رابط يحمل الأسئلة الظاهرة في القائمة. ومن اللعبة على الجهاز (localhost) يشير إلى العنوان المنشور، فهو الذي يفتحه الآخرون */
+  share() {
+    const list = this.valid('لا يُشارك بعد'); if (!list) return;
+    const home = location.protocol === 'https:' ? location.origin + location.pathname : $('meta[property="og:url"]').content, url = home + toHash(list);
+    const box = Object.assign(el('input'), { readOnly: true, value: url, dir: 'ltr' }); box.setAttribute('aria-label', 'رابط المشاركة'); box.addEventListener('focus', () => box.select());
+    const copy = async e => {
+      const b = e.currentTarget; let ok = true;
+      try { await navigator.clipboard.writeText(url); } catch { box.focus(); box.select(); ok = document.execCommand('copy'); }
+      b.textContent = ok ? 'نُسخ ✓' : 'انسخه من الخانة';
+    };
+    const send = () => navigator.share({ title: document.title, text: 'العب بهذه الأسئلة:', url }).catch(() => {});      /* أُغلقت نافذة الإرسال دون اختيار */
+    const few = list.length > QUESTIONS_PER_GAME ? ` وكل لعبة تعرض ${QUESTIONS_PER_GAME} منها.` : '', long = url.length > LONG_LINK ? ' الرابط طويل وقد تقطعه بعض التطبيقات، فجرّبه قبل إرساله.' : '';
+    this.say(`رابط فيه ${howMany(list.length)}. من يفتحه يلعب بها مباشرة، ولا يظهر له زر التعديل.${few}${long}`, [['نسخ الرابط', copy], ...(navigator.share ? [['إرسال', send]] : []), ['إغلاق', () => this.say()]]);
+    this.note.firstChild.after(box); this.sharing = true;
   }
 
   cancel() {

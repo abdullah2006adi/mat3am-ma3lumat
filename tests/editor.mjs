@@ -80,6 +80,29 @@ await page.evaluate(w => {
   box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }));
 }, WANT);
 await notes('استبدال').click(); t(plain(await cards()) === plain(WANT), 'لصق الصفوف من إكسل', await cards());
+/* ---------- المشاركة: رابط من جهاز المعلم يُفتح على جوال الطالب ---------- */
+await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+await page.click('#editShare'); await notes('نسخ').click(); await page.waitForFunction(() => /نُسخ/.test(document.getElementById('editNote').textContent));
+const link = await page.evaluate(() => navigator.clipboard.readText());
+t(/^https:\/\/[\w./-]+\/#q=[\w-]+$/.test(link) && link === await page.locator('#editNote input').inputValue(), 'زر «مشاركة» ينسخ الرابط', link);
+await page.screenshot({ path: SHOTS + 'edit-share.png' });
+await page.locator('.card').first().locator('.wrong input').first().fill('بنفسجي');
+t(!(await note()), 'تعديل القائمة يخفي الرابط القديم', await note());
+await page.click('#editShare'); t(/لا يُشارك/.test(await note()), 'السؤال الذي فيه خطأ لا يُشارك', await note());
+{
+  const hash = link.slice(link.indexOf('#')), s = await open(browser, srv.url, 'phone', hash); await ready(s.page); await s.page.waitForTimeout(1200);
+  const start = await s.page.evaluate(() => ({ edit: document.getElementById('editBtn').checkVisibility(), kept: localStorage.getItem('suhoon.questions') }));
+  await s.page.screenshot({ path: SHOTS + 'edit-student.png' });
+  await s.page.evaluate(() => { __game.manual = true; }); await s.page.click('[data-act=start]'); await s.page.waitForTimeout(200);
+  await s.page.evaluate(() => __game.run(60, () => __game.machine.state === 'look'));
+  const asked = await s.page.evaluate(() => __game.match.rounds.map(r => [r.question.text, r.question.correct, r.question.wrong]));
+  t(JSON.stringify(asked) === plain(WANT), 'الطالب يلعب بأسئلة الرابط', asked);
+  t(!start.edit && start.kept === null, 'زر التعديل لا يظهر للطالب، ولا تتغير أسئلة جهازه', start);
+  await Promise.all([s.page.waitForNavigation(), s.page.evaluate(h => { location.hash = h; }, hash.slice(0, -9))]);      /* رابط آخر في الصفحة نفسها، وهو مقطوع */
+  await s.page.waitForFunction(() => document.body.dataset.screen === 'error');
+  t(/ناقص/.test(await s.page.textContent('#errText')), 'الرابط المقطوع: رسالة واضحة بدل أسئلة أخرى'); await s.page.waitForTimeout(400); await s.page.screenshot({ path: SHOTS + 'edit-cut.png' });
+  errors.push(...s.errors.filter(e => !/رابط الأسئلة ناقص/.test(e))); await s.ctx.close();
+}
 await page.click('#editCancel'); const still = await screen(); await page.click('#editCancel');
 t(still === 'edit' && await screen() === 'start' && (await saved()) === null, 'الخروج دون حفظ يحتاج إلى ضغطتين');
 await ctx.close();
@@ -90,7 +113,7 @@ for (const [name, s] of Object.entries({ phone: 'phone', small: 'small', upright
   await p.page.evaluate(() => document.getElementById('editBtn').click()); await p.page.waitForTimeout(450);
   const m = await p.page.evaluate(() => {
     const l = document.getElementById('editList'), b = l.getBoundingClientRect(), k = e => { const r = document.querySelector(e).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1; };
-    return { list: Math.round(b.height), side: l.scrollWidth - l.clientWidth, seen: ['#editSave', '#editCancel', '#editImport', '#editExport'].every(k), rotate: getComputedStyle(document.getElementById('rotate')).display };
+    return { list: Math.round(b.height), side: l.scrollWidth - l.clientWidth, seen: ['#editSave', '#editCancel', '#editShare', '#editImport', '#editExport'].every(k), rotate: getComputedStyle(document.getElementById('rotate')).display };
   });
   t(m.list > 150 && m.side <= 0 && m.seen && m.rotate === 'none', `المقاس ${name}: القائمة ${m.list} بكسل`, m);
   await p.page.screenshot({ path: SHOTS + `edit-${name}.png` }); if (name !== 'upright') { await p.page.evaluate(() => document.getElementById('editCancel').click()); await p.page.waitForTimeout(450); await p.page.screenshot({ path: SHOTS + `edit-start-${name}.png` }); }

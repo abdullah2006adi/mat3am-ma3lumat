@@ -105,6 +105,9 @@ h2{font-weight:700;font-size:clamp(19px,4.2vh,44px);line-height:1.35;text-wrap:b
 .sheet .ghost{font-size:16px;min-height:40px;padding:.2em 1.1em}
 #editNote{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;width:100%;padding:8px 14px;border-radius:14px;background:rgba(233,185,90,.16);color:#f8e6bd;font-size:16px}
 #editNote p{flex:1 1 240px}
+#editNote input{flex:1 1 200px;min-width:0;min-height:40px;padding:4px 12px;border:1.5px solid rgba(233,185,90,.5);border-radius:11px;background:#0f0a06;color:#f8e6bd;font:500 16px/1.4 Consolas,monospace;text-overflow:ellipsis;-webkit-user-select:text;user-select:text}
+#editShare{display:flex;align-items:center;gap:.4em;background:rgba(233,185,90,.2)}
+#editShare svg{width:1.15em;height:1.15em;color:var(--gold)}
 #editNote.bad{background:rgba(214,84,64,.24);color:#ffd9cf}
 #editList{flex:1 1 0;min-height:0;width:100%;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;gap:12px;padding:2px}
 .card{position:relative;flex:none;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:10px 16px;padding:12px 14px 14px;border-radius:16px;background:rgba(255,255,255,.055);content-visibility:auto;contain-intrinsic-size:auto 250px}

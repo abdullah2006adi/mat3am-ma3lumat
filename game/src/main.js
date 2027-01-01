@@ -10,6 +10,7 @@ import { Machine, Match, plateCounts } from './core/match.js';
 import { warmLayout } from './core/shuffle.js';
 import { Pace } from './core/pace.js';
 import { checkQuestions } from './core/questions-check.js';
+import { fromHash } from './core/link.js';
 import { Cancelled, Clock } from './app/clock.js';
 import { Camera } from './app/camera.js';
 import { createState, PlateActor } from './app/stage-state.js';
@@ -209,10 +210,12 @@ async function boot() {
   const steps = 5, small = 0.1; let done = 0; const tick = v => { ui.progress(small * ++done / steps); return v; };
 
   const [init, cam, credits] = await Promise.all([host.hello().then(tick), json('assets/common/camera.json').then(tick), json('credits.json').then(tick), loadFonts(BASE).then(tick)]);
-  /* أسئلة الدرس أولاً، ثم ملف مذكور في الرابط، ثم ما حُفظ على هذا الجهاز، ثم ملف اللعبة */
-  const saved = Q.get('questions') ? null : savedQuestions();
-  if (!(init?.questions?.length ? useQuestions(init.questions) : saved && useQuestions(saved)) && !useQuestions(await originalQuestions())) throw new Error('ملف الأسئلة لا يحوي سؤالاً صالحاً. شغّل الفاحص لمعرفة السبب.');
-  document.getElementById('editBtn').hidden = host.embedded;      /* أسئلة الدرس تُعدَّل في الدرس نفسه */
+  /* أسئلة الدرس أولاً، ثم رابط المشاركة، ثم ملف مذكور في الرابط، ثم ما حُفظ على هذا الجهاز، ثم ملف اللعبة */
+  const given = init?.questions?.length ? init.questions : null, shared = given ? null : fromHash(location.hash);
+  if (shared && !useQuestions(shared)) throw new Error('ليس في رابط الأسئلة سؤال صالح للعب.');
+  const mine = given || (Q.get('questions') ? null : savedQuestions());
+  if (!shared && !(mine && useQuestions(mine)) && !useQuestions(await originalQuestions())) throw new Error('ملف الأسئلة لا يحوي سؤالاً صالحاً. شغّل الفاحص لمعرفة السبب.');
+  document.getElementById('editBtn').hidden = host.embedded || !!shared;      /* أسئلة الدرس تُعدَّل في الدرس، ومن وصله رابط لا يرى الأجوبة في قائمة التعديل */
   ui.credits(credits);
 
   const canvas = document.getElementById('stage');
@@ -283,5 +286,8 @@ async function boot() {
     },
   };
 }
+
+/* رابط مشاركة آخر فُتح في الصفحة نفسها */
+addEventListener('hashchange', () => location.reload());
 
 boot().catch(e => { console.error(e); (ui ||= new UI({ audio, on: actions })).error(e.message || 'تعذّر تحميل اللعبة. تأكد من الاتصال ثم أعد المحاولة.'); });
