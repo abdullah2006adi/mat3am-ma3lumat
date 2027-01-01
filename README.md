@@ -164,7 +164,7 @@ git push
 
 الأصوات كلها من `python studio/sounds.py`، وقائمة الأصول ورخصها من `python studio/fetch.py --table`.
 
-أيقونة اللعبة في `game/icon-48.png` و`icon-180.png` و`icon-512.png`. ولتغييرها بصورة مربعة أخرى: `python studio/icon.py صورتك.png`. والصورة التي تظهر حين تشارك الرابط لقطة من مشهد المسرح، ويعيد صنعها `node studio/cover.mjs`.
+أيقونة اللعبة في `game/icon-48.png` و`icon-180.png` و`icon-512.png`. ولتغييرها بصورة مربعة أخرى: `python studio/icon.py صورتك.png`. ومنها أيضاً الصورة التي تظهر حين تشارك الرابط (`icon-share.jpg`).
 
 ## الاختبارات
 
