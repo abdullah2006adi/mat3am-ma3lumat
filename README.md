@@ -66,7 +66,7 @@ npm test
 
 ## النشر
 
-اللعبة منشورة على https://abdullah2006adi.github.io/suhoon/ من مستودع `suhoon`. كل تعديل يصل إليه يُفحص أولاً (الفاحص ثم `npm test`)، فإن نجح نُشر وحده خلال دقائق، وإن لم ينجح بقيت النسخة السابقة تعمل.
+اللعبة منشورة على https://abdullah2006adi.github.io/matbakh-ma3lumat/ من مستودع `matbakh-ma3lumat`. كل تعديل يصل إليه يُفحص أولاً (الفاحص ثم `npm test`)، فإن نجح نُشر وحده خلال دقائق، وإن لم ينجح بقيت النسخة السابقة تعمل.
 
 **لتعدّل سؤالاً من أي جهاز:** افتح `game/questions.json` في صفحة المستودع، واضغط رمز القلم، وعدّل، ثم احفظ بزر Commit changes. نتيجة الفحص والنشر في تبويب Actions.
 
@@ -182,7 +182,7 @@ git push
 
 إن كان كرت الشاشة مشغولاً فاكتب قبل الأمر `$env:GL='soft'`. يصلح لكلها إلا قياس السرعة.
 
-ولاختبار النسخة المنشورة بدل التي على جهازك اكتب قبل الأمر `$env:GAME_URL='https://abdullah2006adi.github.io/suhoon/'`. يصلح لـ`play` و`shots` و`speed` و`smooth`.
+ولاختبار النسخة المنشورة بدل التي على جهازك اكتب قبل الأمر `$env:GAME_URL='https://abdullah2006adi.github.io/matbakh-ma3lumat/'`. يصلح لـ`play` و`shots` و`speed` و`smooth`.
 
 ## أين تجد الأشياء
 
