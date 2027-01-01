@@ -19,6 +19,9 @@ try {
     const q = await page.evaluate(async u => { const r = await fetch(u), b = r.ok && await createImageBitmap(await r.blob()); return b ? `${b.width}x${b.height}` : r.status; }, new URL(i.src, url).href);
     if (q !== i.sizes) bad.push(`أيقونة ${i.src}: ${q} بدل ${i.sizes}`);
   }
+  /* المعرّف يُحسب من جذر الموقع لا من مجلد اللعبة: "./" يساوي معرّف كل لعبة أخرى على الحساب نفسه كتبته هكذا، فيعدّهما Chrome لعبة واحدة */
+  const id = new URL(m.id || '', new URL(m.start_url, url).origin).pathname;
+  if (id !== '/mat3am-ma3lumat/') bad.push('معرّف التثبيت ليس خاصاً باللعبة: ' + id);
   if (await page.title() !== m.name) bad.push('اسم التثبيت غير اسم اللعبة');
   const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
   for (const e of installabilityErrors) bad.push('يمنع التثبيت: ' + e.errorId);
