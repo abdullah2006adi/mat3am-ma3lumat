@@ -47,6 +47,31 @@ export const LEVELS = {
   },
 };
 
+/* ---------- وضع «متدرج» ----------
+   يلعب كل الأسئلة بترتيبها في القائمة، والمشاهد بترتيبها ثم تعود من أولها.
+   share  نصيب كل مستوى من الأسئلة بالمئة، من أولها إلى آخرها */
+export const GRADUAL = {
+  name: 'متدرج',
+  share: { easy: 40, medium: 40, hard: 20 },
+};
+
+/* ---------- وضع «مخصص» ----------
+   القوائم هي الاختيارات التي يراها اللاعب، وfirst ما يكون مختاراً أول مرة.
+   look  مدة النظر إلى الأجوبة لكل عدد من الصحون */
+export const CUSTOM = {
+  name: 'مخصص',
+  plates: [6, 8, 10],
+  correct: [1, 2, 3, 4, 5],
+  speed: {
+    slow: { name: 'بطيئة', swap: 0.80, together: 1, feints: 0, motionBlur: false },
+    medium: { name: 'متوسطة', swap: 0.55, together: 2, feints: 0, motionBlur: false },
+    fast: { name: 'سريعة', swap: 0.38, together: 3, feints: 0.3, motionBlur: true },
+  },
+  shuffle: [5, 10, 15, 20, 30],
+  look: { 6: 5, 8: 7, 10: 10 },
+  first: { plates: 8, correct: 3, speed: 'medium', shuffle: 10 },
+};
+
 /* المستوى المختار أول مرة */
 export const DEFAULT_LEVEL = 'easy';
 

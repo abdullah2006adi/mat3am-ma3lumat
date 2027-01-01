@@ -1,6 +1,6 @@
 /* الشاشات: البداية، والإيقاف المؤقت، والنتيجة، والمصادر، وتدوير الجهاز. عناصر HTML فوق المسرح. */
 
-import { GAME_NAME, LEVELS } from '../../settings.js';
+import { CUSTOM, GAME_NAME, GRADUAL, LEVELS } from '../../settings.js';
 import { num } from './text.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -11,6 +11,11 @@ const LICENSES = {
 };
 export const count = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n <= 10 ? `${num(n)} ${few}` : `${num(n)} ${many}`);
 
+const plates = n => count(n, 'صحن واحد', 'صحنان', 'صحون', 'صحناً'), right = n => count(n, 'جواب صحيح', 'جوابان صحيحان', 'أجوبة صحيحة', 'جواباً صحيحاً');
+
+/* ينكسر السطر بعد الفاصلة وحدها */
+const brief = (all, good) => [plates(all), right(good)].map(s => s.replaceAll(' ', '\u00a0')).join('، ');
+
 export class UI {
   constructor({ audio, on }) {
     this.audio = audio; this.on = on; this.level = null;
@@ -18,9 +23,10 @@ export class UI {
     $('#gameName').textContent = GAME_NAME;
     for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('click', () => { audio.unlock(); audio.play('click', { gain: 0.35 }); on[b.dataset.act]?.(); });
     const box = $('#levels');
-    for (const [id, l] of Object.entries(LEVELS)) {
+    const modes = { gradual: { ...GRADUAL, about: 'من السهل إلى الصعب' }, custom: { ...CUSTOM, about: '' } };
+    for (const [id, l] of Object.entries({ ...LEVELS, ...modes })) {
       const b = el('button', 'level'); b.type = 'button'; b.dataset.level = id; b.setAttribute('role', 'radio');
-      b.append(el('strong', '', l.name), el('span', '', `${count(l.correct + l.wrong, 'صحن واحد', 'صحنان', 'صحون', 'صحناً')}، ${count(l.correct, 'جواب صحيح', 'جوابان صحيحان', 'أجوبة صحيحة', 'جواباً صحيحاً')}`));
+      b.append(el('strong', '', l.name), el('span', '', l.about ?? brief(l.correct + l.wrong, l.correct)));
       b.addEventListener('click', () => { audio.unlock(); audio.play('click', { gain: 0.35 }); this.setLevel(id); on.level?.(id); });
       box.append(b);
     }
@@ -31,6 +37,33 @@ export class UI {
     this.level = id;
     for (const b of document.querySelectorAll('.level')) b.setAttribute('aria-checked', String(b.dataset.level === id));
   }
+
+  /* لوحة «مخصص»: صف أزرار لكل اختيار. pick المختار الآن، وchange تأخذ الاختيار الجديد */
+  custom(pick, change) {
+    const row = (key, title, items) => {
+      const box = el('div', 'opts'), line = el('div', 'optrow'); box.setAttribute('role', 'radiogroup'); box.setAttribute('aria-label', title);
+      for (const [v, text] of items) {
+        const b = el('button', 'opt', text); b.type = 'button'; b.dataset[key] = v; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(pick[key] === v));
+        b.addEventListener('click', () => {
+          this.audio.unlock(); this.audio.play('click', { gain: 0.35 });
+          for (const o of box.children) o.setAttribute('aria-checked', String(o === b));
+          pick = { ...pick, [key]: v }; change(pick);
+        });
+        box.append(b);
+      }
+      line.append(el('b', '', title), box); return line;
+    };
+    const numbers = list => list.map(v => [v, num(v)]);
+    $('#customRows').replaceChildren(
+      row('plates', 'عدد الصحون', numbers(CUSTOM.plates)), row('correct', 'الإجابات الصحيحة', numbers(CUSTOM.correct)),
+      row('speed', 'سرعة اللخبطة', Object.entries(CUSTOM.speed).map(([v, s]) => [v, s.name])), row('shuffle', 'مدة اللخبطة بالثواني', numbers(CUSTOM.shuffle)));
+  }
+  /* few عدد الأسئلة التي لا تكفي إجاباتها ما اختاره */
+  customAbout(pick, few) {
+    $('.level[data-level=custom] span').textContent = brief(pick.plates, pick.correct);
+    $('#customNote').textContent = few ? `يلزم لكل سؤال ${num(pick.correct)} صحيحة و${num(pick.plates - pick.correct)} غير صحيحة. ${count(few, 'سؤال واحد إجاباته', 'سؤالان إجاباتهما', 'أسئلة إجاباتها', 'سؤالاً إجاباتها')} أقل من ذلك، فسيظهر بالموجود منها.` : '';
+  }
+
   lockLevel(on) { $('#levels').hidden = on; $('#changeLevel').hidden = on; }
 
   show(id) {

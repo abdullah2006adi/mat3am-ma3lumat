@@ -11,6 +11,7 @@ import { warmLayout } from './core/shuffle.js';
 import { Pace } from './core/pace.js';
 import { checkQuestions } from './core/questions-check.js';
 import { fromHash } from './core/link.js';
+import { customLevel, customPick, gradualSteps } from './core/modes.js';
 import { Cancelled, Clock } from './app/clock.js';
 import { Camera } from './app/camera.js';
 import { createState, PlateActor } from './app/stage-state.js';
@@ -35,6 +36,18 @@ const clock = new Clock(), machine = new Machine(), S = createState(), audio = n
 let stage, skin, director, input, renderer, ui, editor, questions, source, original = null, level = CFG.DEFAULT_LEVEL, current = null, ready = false;
 
 const store = { get(k) { try { return localStorage.getItem('suhoon.' + k); } catch { return null; } }, set(k, v) { try { if (v == null) localStorage.removeItem('suhoon.' + k); else localStorage.setItem('suhoon.' + k, v); return true; } catch { return false; /* إطار بلا تخزين */ } } };
+
+/* ---------- المستوى ----------
+   غير المستويات الثلاثة وضعان: «متدرج» ينتقل بينها، و«مخصص» مستوى يبنيه اللاعب */
+let custom = null;
+const isLevel = id => Object.hasOwn(CFG.LEVELS, id) || id === 'gradual' || id === 'custom';
+const levelOf = id => (id === 'custom' ? customLevel(CFG.CUSTOM, custom) : CFG.LEVELS[id] || Object.values(CFG.LEVELS)[0]);
+function readCustom() { try { return JSON.parse(store.get('custom')); } catch { return null; } }
+function setCustom(pick) {
+  custom = pick;
+  const l = levelOf('custom');
+  ui.customAbout(pick, questions.filter(q => { const c = plateCounts(q, l); return c.correct < l.correct || c.wrong < l.wrong; }).length);
+}
 
 /* ---------- الشاشة ---------- */
 /* درجات الأداء: 0 كاملة، 1 أخف، 2 أخفها. أقصى عدد بكسلات لكل درجة.
@@ -78,8 +91,8 @@ let warming = 0;                         /* قائمة أسئلة جديدة ت�
 async function warm() {
   const me = ++warming;
   const { clearance, maxHidden } = CFG.FAIRNESS, shapes = new Set(sceneList().map(s => SHAPES[s] || 'plate'));
-  for (const id of [level, ...Object.keys(CFG.LEVELS).filter(k => k !== level)]) {
-    const sizes = new Set(questions.map(q => plateCounts(q, CFG.LEVELS[id])).filter(c => c.playable).map(c => c.total));
+  for (const id of new Set([level, ...Object.keys(CFG.LEVELS), 'custom'])) {
+    const sizes = new Set(questions.map(q => plateCounts(q, levelOf(id))).filter(c => c.playable).map(c => c.total));
     for (const n of sizes) for (const shape of shapes) for (;;) {
       await new Promise(requestAnimationFrame);
       if (me !== warming) return;
@@ -94,14 +107,15 @@ async function warm() {
 function makeMatch() {
   const seed = Q.get('seed') || randomSeed(), scenes = sceneList();
   const pool = SCENE ? questions.map(q => ({ ...q, scene: SCENE })) : questions;
+  const steps = level === 'gradual' ? n => gradualSteps(n, CFG.GRADUAL.share).map(levelOf) : null;
   return new Match({
-    questions: pool, level: CFG.LEVELS[level], levelId: level, rng: createRng(seed), count: host.init?.count || CFG.QUESTIONS_PER_GAME,
+    questions: pool, level: levelOf(level), steps, levelId: level, rng: createRng(seed), count: host.init?.count || (steps ? pool.length : CFG.QUESTIONS_PER_GAME),
     attempts: CFG.ATTEMPTS, fairness: CFG.FAIRNESS, sceneOrder: scenes, shapes: SHAPES,
   });
 }
 
 /* مشهد السؤال الأول، أو null إن كان لا يُعرف قبل سحب الأسئلة. يُجهَّز وشاشة البداية أو النتيجة ظاهرة، فلا ينتظر من يعيد اللعب */
-const first = () => SCENE || (questions.some(q => q.scene) ? null : sceneList()[0]);
+const first = () => SCENE || (level !== 'gradual' && questions.some(q => q.scene) ? null : sceneList()[0]);
 
 async function play() {
   clock.cancelAll();
@@ -163,7 +177,12 @@ const actions = {
   edit: () => { (editor ||= new Editor({ load: originalQuestions, save: saveQuestions, close: () => ui.show('start') })).open(source); ui.show('edit'); },
   home: () => host.home(),
   reload: () => location.reload(),
-  level: id => { level = id; store.set('level', id); },
+  level: id => {
+    level = id; store.set('level', id); skin.keep(first());
+    if (id !== 'custom') return;
+    ui.custom(custom, pick => { setCustom(pick); store.set('custom', JSON.stringify(pick)); warm(); });
+    ui.show('custom');
+  },
 };
 
 /* ---------- التشغيل ---------- */
@@ -192,6 +211,7 @@ function saveQuestions(list) {
   /* عادت كالأصل: لا تُحفظ، فتصل إلى هذا الجهاز تحديثات الأسئلة المنشورة */
   const plain = a => JSON.stringify(a.map(q => [q.text, q.correct, q.wrong])), same = original && plain(original) === plain(list);
   const kept = store.set('questions', same ? null : JSON.stringify({ version: 1, questions: list }));
+  setCustom(custom);      /* هل تكفي الأسئلة الجديدة ما اختاره في «مخصص»؟ */
   ui.show('start'); ui.saved(kept ? 'حُفظت الأسئلة ✓' : 'حُفظت حتى تُغلق الصفحة');
   warm(); skin.keep(first());
 }
@@ -229,9 +249,10 @@ async function boot() {
   director = new Director({ clock, state: S, machine, skin, audio, input });
 
   const want = init?.level || Q.get('level') || store.get('level');
-  if (CFG.LEVELS[want]) level = want;
+  setCustom(customPick(CFG.CUSTOM, init?.custom || readCustom()));
+  if (isLevel(want)) level = want;
   ui.setLevel(level);
-  if (init?.level && CFG.LEVELS[init.level]) ui.lockLevel(true);
+  if (init?.level && isLevel(init.level)) ui.lockLevel(true);
   if (init?.name) { document.title = init.name; document.getElementById('gameName').textContent = init.name; }
 
   fit();

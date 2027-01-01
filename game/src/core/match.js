@@ -37,7 +37,8 @@ export class Machine {
    الحد الأدنى: جواب صحيح واحد، وثلاثة صحون في المجموع. */
 export function plateCounts(question, level) {
   const correct = Math.min(level.correct, question.correct.length);
-  const wrong = Math.min(level.wrong, question.wrong.length, MAX_PLATES - correct);
+  /* في «مخصص» العدد المطلوب هو عدد الصحون: ما نقص من الصحيحة يكمله غير الصحيح */
+  const wrong = Math.min(level.plates ? level.plates - correct : level.wrong, question.wrong.length, MAX_PLATES - correct);
   return { correct, wrong, total: correct + wrong, playable: correct >= 1 && wrong >= 1 && correct + wrong >= MIN_PLATES };
 }
 
@@ -50,6 +51,7 @@ export class Round {
       ...rng.shuffle(question.wrong).slice(0, c.wrong).map(text => ({ text, correct: false })),
     ]);
     this.question = question;
+    this.level = level;
     this.scene = scene;
     /* الصحن رقم i يقف أول الأمر في الخانة رقم i */
     this.plates = mix.map((p, id) => ({ id, text: p.text, correct: p.correct, slot: id, state: 'hidden' }));
@@ -97,7 +99,8 @@ export class Round {
 }
 
 export class Match {
-  constructor({ questions, level, levelId, rng, count, attempts, fairness, sceneOrder, shapes = {} }) {
+  /* steps: في الوضع المتدرج، دالة تعطي مستوى كل سؤال بحسب عددها. والمشاهد فيه بترتيبها دائماً، وإن ذُكر في السؤال مشهد */
+  constructor({ questions, level, steps = null, levelId, rng, count, attempts, fairness, sceneOrder, shapes = {} }) {
     this.levelId = levelId;
     this.level = level;
     this.seed = rng.seed;
@@ -109,9 +112,10 @@ export class Match {
     const taken = new Set(chosen.map(q => q.scene).filter(s => sceneOrder.includes(s)));
     const free = sceneOrder.filter(s => !taken.has(s));
     let k = 0;
+    const levels = steps?.(chosen.length);
     this.rounds = chosen.map((question, i) => {
-      const scene = sceneOrder.includes(question.scene) ? question.scene : free.length ? free[k++ % free.length] : sceneOrder[i % sceneOrder.length];
-      return new Round({ question, level, scene, attempts, fairness, rng: rng.fork('round' + i), shape: shapes[scene] || 'plate' });
+      const scene = levels ? sceneOrder[i % sceneOrder.length] : sceneOrder.includes(question.scene) ? question.scene : free.length ? free[k++ % free.length] : sceneOrder[i % sceneOrder.length];
+      return new Round({ question, level: levels ? levels[i] : level, scene, attempts, fairness, rng: rng.fork('round' + i), shape: shapes[scene] || 'plate' });
     });
     this.index = 0;
   }

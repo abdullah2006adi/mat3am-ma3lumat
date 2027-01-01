@@ -1,15 +1,19 @@
 /* اختبار المنطق: ألف جولة آلية للمستوى المطلوب.
-   الاستعمال: node tests/logic.mjs easy|medium|hard [عدد الجولات] [plate|dome] */
+   الاستعمال: node tests/logic.mjs easy|medium|hard [عدد الجولات] [plate|dome]
+   ولوضع «مخصص»: node tests/logic.mjs custom:10,5,fast,30   أي الصحون والصحيحة والسرعة والمدة */
 import { readFileSync } from 'node:fs';
-import { LEVELS, FAIRNESS, ATTEMPTS, SCENE_ORDER, QUESTIONS_PER_GAME } from '../game/settings.js';
+import { CUSTOM, LEVELS, FAIRNESS, ATTEMPTS, SCENE_ORDER, QUESTIONS_PER_GAME } from '../game/settings.js';
 import { createRng } from '../game/src/core/rng.js';
 import { Match, plateCounts } from '../game/src/core/match.js';
 import { shuffleState, positionAt, hiddenFraction, beatTiming } from '../game/src/core/shuffle.js';
 import { BODIES, TABLE, slotsFor } from '../game/src/core/layout.js';
+import { customLevel } from '../game/src/core/modes.js';
 
 const levelId = process.argv[2] || 'easy', target = +(process.argv[3] || 1000), shape = process.argv[4] || 'plate';
-const level = LEVELS[levelId];
-const base = JSON.parse(readFileSync(new URL('../game/questions.json', import.meta.url), 'utf8')).questions;
+const [plates, correct, speed, shuffle] = levelId.startsWith('custom:') ? levelId.slice(7).split(',') : [];
+const level = plates ? { ...customLevel(CUSTOM, { plates: +plates, correct: +correct, speed, shuffle: +shuffle }), name: levelId } : LEVELS[levelId];
+const full = (a, n, w) => [...a, ...Array.from({ length: Math.max(0, n - a.length) }, (_, i) => `${w} ${i}`)];      /* أجوبة تكفي كل اختيار */
+const base = JSON.parse(readFileSync(new URL('../game/questions.json', import.meta.url), 'utf8')).questions.map(q => ({ ...q, correct: full(q.correct, level.correct, 'صحيح'), wrong: full(q.wrong, level.wrong, 'خاطئ') }));
 /* أسئلة ناقصة الأجوبة لاختبار تقليل الصحون */
 const cut = (q, c, w) => ({ ...q, id: q.id + c + w, correct: q.correct.slice(0, c), wrong: q.wrong.slice(0, w) });
 const short = [cut(base[0], 1, 2), cut(base[1], 2, 2), cut(base[2], 2, 3), cut(base[3], 3, 4), cut(base[4], 4, 5)];
@@ -67,7 +71,8 @@ for (let g = 0; stat.rounds < target; g++) {
       if (new Set(where).size !== slots.length) fail('صحنان في خانة واحدة', ctx);
     }
     if (!level.feints && stat.feints) fail('خداع في مستوى لا خداع فيه', ctx);
-    r.plates.forEach(p => { if (p.correct && moved[p.id] < FAIRNESS.minMovesForCorrect) fail('صحن صحيح تحرك أقل من مرتين', ctx); });
+    r.plates.forEach(p => { if (p.correct && moved[p.id] < (plates ? plan.minMoves : FAIRNESS.minMovesForCorrect)) fail('صحن صحيح تحرك أقل من نصيبه', ctx); });
+    if (plan.minMoves < FAIRNESS.minMovesForCorrect) stat.short = (stat.short || 0) + 1;
     if (where.some((s, p) => s !== plan.slotOf[p])) fail('الموضع النهائي لا يطابق التتبع', ctx);
     stat.retries = Math.max(stat.retries, plan.attempts); stat.moves.push(moved.reduce((a, b) => a + b, 0) / moved.length);
 
@@ -117,5 +122,5 @@ for (let g = 0; stat.rounds < target; g++) {
 for (let n = 3; n <= 10; n++) { const s = slotsFor(n, shape); for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (Math.hypot(s[a].x - s[b].x, s[a].y - s[b].y) < R2 + FAIRNESS.clearance) fail('توزيع متلامس ' + n); }
 
 const avg = stat.moves.reduce((a, b) => a + b, 0) / stat.moves.length;
-console.log(`${bad ? '✗' : '✓'} ${level.name} (${shape}): ${stat.rounds} جولة، ${stat.swaps} تبديلاً (${stat.cross} بين الصفين، ${stat.multi} لحظة فيها أكثر من تبديل)، ${stat.feints} خداعاً | أقل مسافة ${stat.minGap.toFixed(2)} سم (التلامس ${R2}) | أكبر حجب ${(stat.maxHidden * 100).toFixed(0)}% | أعلى سرعة ${stat.maxSpeed.toFixed(0)} سم/ث | متوسط حركات الصحن ${avg.toFixed(1)} | ${bad} خطأ | ${((performance.now() - t0) / 1000).toFixed(1)} ث`);
+console.log(`${bad ? '✗' : '✓'} ${level.name} (${shape}): ${stat.rounds} جولة، ${stat.swaps} تبديلاً (${stat.cross} بين الصفين، ${stat.multi} لحظة فيها أكثر من تبديل)، ${stat.feints} خداعاً | أقل مسافة ${stat.minGap.toFixed(2)} سم (التلامس ${R2}) | أكبر حجب ${(stat.maxHidden * 100).toFixed(0)}% | أعلى سرعة ${stat.maxSpeed.toFixed(0)} سم/ث | متوسط حركات الصحن ${avg.toFixed(1)} | ${stat.short ? stat.short + ' جولة لم تتسع لحركتين لكل صحيح | ' : ''}${bad} خطأ | ${((performance.now() - t0) / 1000).toFixed(1)} ث`);
 process.exit(bad ? 1 : 0);

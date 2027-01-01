@@ -1,7 +1,7 @@
 /* شاشة «تعديل الأسئلة»: بطاقة لكل سؤال: خانته، وبجانبها سطر الإجابات الصحيحة وتحته سطر غير الصحيحة، وفي آخر كل سطر زر (+).
    لا يُحفظ شيء حتى يضغط المستخدم «حفظ». */
 
-import { LEVELS, QUESTIONS_PER_GAME, SCENE_ORDER } from '../../settings.js';
+import { GRADUAL, LEVELS, QUESTIONS_PER_GAME, SCENE_ORDER } from '../../settings.js';
 import { checkQuestions } from '../core/questions-check.js';
 import { parseText, readFile, tableToQuestions, writeFile } from '../core/sheet.js';
 import { toHash } from '../core/link.js';
@@ -22,7 +22,7 @@ export class Editor {
     this.plus = el('button', 'plus'); this.plus.type = 'button'; this.plus.append(el('b', '', '+'), 'إضافة سؤال');
     this.plus.addEventListener('click', () => { const c = this.add(); this.touch(); c.scrollIntoView({ block: 'center' }); $('textarea', c).focus(); });
     this.list.append(this.plus);
-    $('#editHint').textContent = `يُحفظ التعديل على هذا الجهاز وحده. لحذف إجابة امسح نصها. في كل لعبة ${QUESTIONS_PER_GAME} أسئلة، وللمستوى الصعب ${GROUPS.correct.boxes} إجابات صحيحة و${GROUPS.wrong.boxes} غير صحيحة.`;
+    $('#editHint').textContent = `يُحفظ التعديل على هذا الجهاز وحده. لحذف إجابة امسح نصها. في كل لعبة ${QUESTIONS_PER_GAME} أسئلة، وفي «${GRADUAL.name}» كلها. وللمستوى الصعب ${GROUPS.correct.boxes} إجابات صحيحة و${GROUPS.wrong.boxes} غير صحيحة.`;
 
     const on = (id, f) => $(id).addEventListener('click', f);
     on('#editSave', () => this.commit());
@@ -153,7 +153,7 @@ export class Editor {
       b.textContent = ok ? 'نُسخ ✓' : 'انسخه من الخانة';
     };
     const send = () => navigator.share({ title: document.title, text: 'العب بهذه الأسئلة:', url }).catch(() => {});      /* أُغلقت نافذة الإرسال دون اختيار */
-    const few = list.length > QUESTIONS_PER_GAME ? ` وكل لعبة تعرض ${QUESTIONS_PER_GAME} منها.` : '', long = url.length > LONG_LINK ? ' الرابط طويل وقد تقطعه بعض التطبيقات، فجرّبه قبل إرساله.' : '';
+    const few = list.length > QUESTIONS_PER_GAME ? ` وكل لعبة تعرض ${QUESTIONS_PER_GAME} منها، إلا «${GRADUAL.name}» فيعرضها كلها.` : '', long = url.length > LONG_LINK ? ' الرابط طويل وقد تقطعه بعض التطبيقات، فجرّبه قبل إرساله.' : '';
     this.say(`رابط فيه ${howMany(list.length)}. من يفتحه يلعب بها مباشرة، ولا يظهر له زر التعديل.${few}${long}`, [['نسخ الرابط', copy], ...(navigator.share ? [['إرسال', send]] : []), ['إغلاق', () => this.say()]]);
     this.note.firstChild.after(box); this.sharing = true;
   }

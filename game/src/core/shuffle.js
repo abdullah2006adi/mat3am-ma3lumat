@@ -288,9 +288,11 @@ export function planShuffle({ slots, correct, level, rng, fairness, shape = 'pla
   if (usable.length < Math.min(info.swaps.length, 3)) usable = within(Infinity);
   if (!usable.length) throw new Error('لا يوجد تبديل سليم لهذا التوزيع');
   const isCorrect = new Set(correct);
-  const minMoves = Math.min(fairness.minMovesForCorrect, n);
+  let minMoves = Math.min(fairness.minMovesForCorrect, n);
 
-  for (let attempt = 0; attempt < 400; attempt++) {
+  for (let attempt = 0; attempt < 1600; attempt++) {
+    /* خلط قصير وصحون صحيحة كثيرة (في الوضع المخصص): لا تتسع المدة لنصيبها كله، فيُكتفى بأقل منه */
+    if (attempt && attempt % 400 === 0 && minMoves > 0) minMoves--;
     const at = slots.map((_, i) => i);           /* at[slot] = رقم الصحن */
     const moved = new Array(slots.length).fill(0);
     const beats = [];
@@ -356,7 +358,7 @@ export function planShuffle({ slots, correct, level, rng, fairness, shape = 'pla
     if (correct.length < slots.length && at.every((p, s) => home.has(s) === isCorrect.has(p))) continue;
     const slotOf = new Array(slots.length);
     at.forEach((p, s) => { slotOf[p] = s; });
-    return { beats, slotOf, moved, gap, duration: level.shuffle, attempts: attempt + 1 };
+    return { beats, slotOf, moved, minMoves, gap, duration: level.shuffle, attempts: attempt + 1 };
   }
   throw new Error('تعذّر بناء خلط عادل لهذا التوزيع');
 }

@@ -56,7 +56,7 @@ export class Director {
   async round(match, r) {
     const { clock, S, skin, audio, m } = this;
     await this.curtain();
-    S.motionBlur = match.level.motionBlur;
+    S.motionBlur = r.level.motionBlur;
     const scene = await clock.guard(skin.arrive(r.scene, r));
     skin.enter(scene, match);
     audio.ambience(scene.id);
@@ -88,7 +88,7 @@ export class Director {
     m.go('look');
     audio.play('answers', { gain: 0.5 });
     clock.tween(T.answersIn, u => { for (const p of S.plates) p.inkAlpha = u; }, E.smooth).catch(() => {});
-    await this.countdown(match.level.look);
+    await this.countdown(r.level.look);
 
     m.go('flip');
     await this.flipAll();

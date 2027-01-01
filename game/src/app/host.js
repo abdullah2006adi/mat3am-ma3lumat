@@ -3,7 +3,8 @@
    الدرس يرسل بعد أن تقول اللعبة {iste:'ready'}:
      {iste:'init', questions:[...], level:'easy', name:'اسم آخر', count:5, state:{...}}
        questions  بصيغة questions.json نفسها. إن غابت استعملت اللعبة ملفها
-       level      اختياري: يثبّت المستوى ويخفي الاختيار
+       level      اختياري: يثبّت المستوى ويخفي الاختيار: easy أو medium أو hard أو gradual أو custom
+       custom     مع المستوى custom:  {plates:8, correct:3, speed:'medium', shuffle:10}
    واللعبة ترسل عند النهاية:
      {iste:'submit', data:{auto, written, scores, extra, obj:[{label, ok}]}}
        auto   النقاط          scores.max  أعلى نتيجة
