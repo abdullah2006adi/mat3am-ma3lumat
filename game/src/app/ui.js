@@ -3,13 +3,13 @@
 import { GAME_NAME, LEVELS } from '../../settings.js';
 import { num } from './text.js';
 
-const $ = (s, r = document) => r.querySelector(s);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+export const $ = (s, r = document) => r.querySelector(s);
+export const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const LICENSES = {
   'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/deed.ar', CC0: 'https://creativecommons.org/publicdomain/zero/1.0/deed.ar',
   'SIL OFL 1.1': 'https://openfontlicense.org', MIT: 'https://opensource.org/license/mit',
 };
-const count = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n <= 10 ? `${num(n)} ${few}` : `${num(n)} ${many}`);
+export const count = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n <= 10 ? `${num(n)} ${few}` : `${num(n)} ${many}`);
 
 export class UI {
   constructor({ audio, on }) {
@@ -39,6 +39,9 @@ export class UI {
     /* داخل درس آخر لا يُنقل التركيز قبل أن يلمس اللاعب اللعبة */
     if (id && (window.parent === window || navigator.userActivation?.hasBeenActive)) $('#' + id + ' .primary')?.focus({ preventScroll: true });
   }
+
+  /* تأكيد قصير على زر «تعديل الأسئلة» بعد الحفظ */
+  saved(text) { const b = $('#editBtn span'); this.label ||= b.textContent; b.textContent = text; clearTimeout(this.back); this.back = setTimeout(() => { b.textContent = this.label; }, 3500); }
 
   syncMute() { const b = $('#mute'), m = this.audio.muted; b.classList.toggle('off', m); b.setAttribute('aria-label', m ? 'تشغيل الصوت' : 'كتم الصوت'); b.setAttribute('aria-pressed', String(m)); }
 

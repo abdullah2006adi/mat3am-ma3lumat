@@ -22,6 +22,7 @@ import { Input } from './app/input.js';
 import { Audio } from './app/audio.js';
 import { Host } from './app/host.js';
 import { UI } from './app/ui.js';
+import { Editor } from './app/editor.js';
 import { loadFonts } from './app/theme.js';
 import { FILMS, loadCommon } from './skins/index.js';
 
@@ -30,9 +31,9 @@ const BASE = new URL('../', import.meta.url);
 const json = p => loadJson(new URL(p, BASE));
 
 const clock = new Clock(), machine = new Machine(), S = createState(), audio = new Audio(), host = new Host();
-let stage, skin, director, input, renderer, ui, questions, level = CFG.DEFAULT_LEVEL, current = null, ready = false;
+let stage, skin, director, input, renderer, ui, editor, questions, source, original = null, level = CFG.DEFAULT_LEVEL, current = null, ready = false;
 
-const store = { get(k) { try { return localStorage.getItem('suhoon.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('suhoon.' + k, v); } catch { /* إطار بلا تخزين */ } } };
+const store = { get(k) { try { return localStorage.getItem('suhoon.' + k); } catch { return null; } }, set(k, v) { try { if (v == null) localStorage.removeItem('suhoon.' + k); else localStorage.setItem('suhoon.' + k, v); return true; } catch { return false; /* إطار بلا تخزين */ } } };
 
 /* ---------- الشاشة ---------- */
 /* درجات الأداء: 0 كاملة، 1 أخف، 2 أخفها. أقصى عدد بكسلات لكل درجة.
@@ -72,12 +73,15 @@ const sceneList = () => (SCENE ? [SCENE] : CFG.READY_SCENES.length ? CFG.SCENE_O
 
 /* مسارات الخلط لكل المستويات تُحسب على دفعات قصيرة وشاشة البداية ظاهرة، فلا يتجمد زر «ابدأ» على الجوال */
 let frame = 16, spent = 0;               /* آخر زمن إطار، وما أُنفق فيه على هذا الحساب: بالملّي ثانية */
+let warming = 0;                         /* قائمة أسئلة جديدة تُلغي حساب التي قبلها */
 async function warm() {
+  const me = ++warming;
   const { clearance, maxHidden } = CFG.FAIRNESS, shapes = new Set(sceneList().map(s => SHAPES[s] || 'plate'));
   for (const id of [level, ...Object.keys(CFG.LEVELS).filter(k => k !== level)]) {
     const sizes = new Set(questions.map(q => plateCounts(q, CFG.LEVELS[id])).filter(c => c.playable).map(c => c.total));
     for (const n of sizes) for (const shape of shapes) for (;;) {
       await new Promise(requestAnimationFrame);
+      if (me !== warming) return;
       if (!['start', 'result'].includes(machine.state)) continue;
       const t = performance.now(), done = warmLayout(slotsFor(n, shape), { clearance, maxHidden, shape }, Math.max(4, Math.min(15, frame * 0.3)));
       spent += performance.now() - t;
@@ -155,6 +159,7 @@ const actions = {
   mute: () => { audio.setMuted(!audio.muted); ui.syncMute(); },
   credits: () => ui.show('credits'),
   back: () => ui.show('start'),
+  edit: () => { (editor ||= new Editor({ load: originalQuestions, save: saveQuestions, close: () => ui.show('start') })).open(source); ui.show('edit'); },
   home: () => host.home(),
   reload: () => location.reload(),
   level: id => { level = id; store.set('level', id); },
@@ -165,6 +170,29 @@ const actions = {
 function questionFile() {
   const f = Q.get('questions') || 'questions.json';
   try { return new URL(f, BASE).origin === BASE.origin ? f : 'questions.json'; } catch { return 'questions.json'; }
+}
+
+/* no-cache: يسأل المتصفح الموقع عن الملف كل مرة، فيظهر تعديل الأسئلة فور نشره */
+const originalQuestions = async () => (original = (await loadJson(new URL(questionFile(), BASE), { cache: 'no-cache' })).questions);
+
+/* source القائمة كما كتبها صاحبها، وquestions الصالح منها للعب */
+function useQuestions(list) {
+  const check = checkQuestions(list, { scenes: CFG.SCENE_ORDER });
+  for (const e of check.errors) console.info(`[الأسئلة] ${e.q}: ${e.message}`);
+  if (!check.valid.length) return false;
+  source = list; questions = check.valid; return true;
+}
+
+/* ما حُفظ من شاشة «تعديل الأسئلة» على هذا الجهاز */
+function savedQuestions() { try { const v = JSON.parse(store.get('questions')); return Array.isArray(v?.questions) ? v.questions : null; } catch { return null; } }
+
+function saveQuestions(list) {
+  if (!useQuestions(list)) return;
+  /* عادت كالأصل: لا تُحفظ، فتصل إلى هذا الجهاز تحديثات الأسئلة المنشورة */
+  const plain = a => JSON.stringify(a.map(q => [q.text, q.correct, q.wrong])), same = original && plain(original) === plain(list);
+  const kept = store.set('questions', same ? null : JSON.stringify({ version: 1, questions: list }));
+  ui.show('start'); ui.saved(kept ? 'حُفظت الأسئلة ✓' : 'حُفظت حتى تُغلق الصفحة');
+  warm(); skin.keep(first());
 }
 
 function step(dt, draw = true) {
@@ -181,12 +209,10 @@ async function boot() {
   const steps = 5, small = 0.1; let done = 0; const tick = v => { ui.progress(small * ++done / steps); return v; };
 
   const [init, cam, credits] = await Promise.all([host.hello().then(tick), json('assets/common/camera.json').then(tick), json('credits.json').then(tick), loadFonts(BASE).then(tick)]);
-  /* no-cache: يسأل المتصفح الموقع عن الملف كل مرة، فيظهر تعديل الأسئلة فور نشره */
-  const raw = init?.questions?.length ? { questions: init.questions } : await loadJson(new URL(questionFile(), BASE), { cache: 'no-cache' });
-  const check = checkQuestions(raw, { scenes: CFG.SCENE_ORDER });
-  for (const e of check.errors) console.info(`[الأسئلة] ${e.q}: ${e.message}`);
-  questions = check.valid;
-  if (!questions.length) throw new Error('ملف الأسئلة لا يحوي سؤالاً صالحاً. شغّل الفاحص لمعرفة السبب.');
+  /* أسئلة الدرس أولاً، ثم ملف مذكور في الرابط، ثم ما حُفظ على هذا الجهاز، ثم ملف اللعبة */
+  const saved = Q.get('questions') ? null : savedQuestions();
+  if (!(init?.questions?.length ? useQuestions(init.questions) : saved && useQuestions(saved)) && !useQuestions(await originalQuestions())) throw new Error('ملف الأسئلة لا يحوي سؤالاً صالحاً. شغّل الفاحص لمعرفة السبب.');
+  document.getElementById('editBtn').hidden = host.embedded;      /* أسئلة الدرس تُعدَّل في الدرس نفسه */
   ui.credits(credits);
 
   const canvas = document.getElementById('stage');
@@ -210,7 +236,7 @@ async function boot() {
   addEventListener('orientationchange', () => setTimeout(fit, 250));
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (document.body.dataset.screen === 'play') pause(); else audio.hush(true); } else if (!clock.paused) audio.hush(false); });
   addEventListener('pointerdown', () => audio.unlock(), true);
-  addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('contextmenu', e => { if (!e.target.closest?.('input,textarea')) e.preventDefault(); });      /* يبقى «لصق» في خانات الأسئلة */
   addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') (clock.paused ? resume : pause)(); });
   canvas.addEventListener('webglcontextlost', e => e.preventDefault());
 

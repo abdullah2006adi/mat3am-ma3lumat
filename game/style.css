@@ -91,5 +91,51 @@ h2{font-weight:700;font-size:clamp(19px,4.2vh,44px);line-height:1.35;text-wrap:b
 #rotate svg{width:min(44vw,190px)}
 #rotate .ph{transform-origin:60px 59px;animation:turn 2.6s cubic-bezier(.6,0,.2,1) infinite}
 @keyframes turn{0%,22%{transform:rotate(0)}58%,86%{transform:rotate(90deg)}100%{transform:rotate(90deg);opacity:0}}
+/* تعديل الأسئلة: يعمل والجوال قائم أيضاً */
+#editBtn{position:absolute;right:0;bottom:0;display:flex;align-items:center;gap:.45em;padding:.3em 1.15em;font-size:clamp(14px,2.3vh,23px);background:rgba(16,11,7,.66)}
+#editBtn:hover{background:rgba(44,31,17,.85)}
+#editBtn svg{width:1.15em;height:1.15em;color:var(--gold)}
+[data-screen=edit] :is(#buttons,#rotate){display:none!important}
+#edit{background:rgba(5,4,3,.8)}
+.panel.sheet{width:min(100%,1180px);height:100%;gap:10px;padding:clamp(10px,2vh,22px) clamp(10px,1.6vw,26px);border-radius:22px;background:linear-gradient(180deg,#261c12,#140e09);box-shadow:0 26px 80px rgba(0,0,0,.55),inset 0 0 0 1.5px rgba(233,185,90,.36);text-align:start}
+.sheet header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;width:100%}
+.sheet h2{font-size:clamp(18px,3vh,30px)}
+.sheet h2 small{font-size:.62em;font-weight:600;color:#dccba9;margin-inline-start:.5em}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.sheet .ghost{font-size:16px;min-height:40px;padding:.2em 1.1em}
+#editNote{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;width:100%;padding:8px 14px;border-radius:14px;background:rgba(233,185,90,.16);color:#f8e6bd;font-size:16px}
+#editNote p{flex:1 1 240px}
+#editNote.bad{background:rgba(214,84,64,.24);color:#ffd9cf}
+#editList{flex:1 1 0;min-height:0;width:100%;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;gap:12px;padding:2px}
+.card{position:relative;flex:none;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:10px 16px;padding:12px 14px 14px;border-radius:16px;background:rgba(255,255,255,.055);content-visibility:auto;contain-intrinsic-size:auto 250px}
+.card.wrongful{box-shadow:inset 0 0 0 2px #d65440}
+.card .name{display:block;margin-bottom:5px;font-size:15px;font-weight:700}
+.ask{display:flex;flex-direction:column}
+.ask .name{color:#ffd987}
+.correct .name{color:#a9e5bd}
+.wrong .name{color:#ffb9a8}
+.group.correct{padding-inline-end:38px}
+.group.wrong{grid-column:1/-1}
+.boxes{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.wrong .boxes{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card :is(input,textarea){width:100%;min-height:42px;padding:7px 12px;border:1.5px solid rgba(255,255,255,.2);border-radius:11px;background:#0f0a06;color:var(--cream);font:500 17px/1.5 Plate,"Segoe UI",Tahoma,sans-serif;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+.card textarea{flex:1;resize:none;font-weight:600;border-color:rgba(233,185,90,.5)}
+.correct input{border-color:rgba(96,196,136,.5)}
+.wrong input{border-color:rgba(226,112,90,.45)}
+.card :is(input,textarea)::placeholder{color:rgba(253,245,228,.34)}
+.card :is(input,textarea):focus{outline:2.5px solid var(--gold);outline-offset:0}
+.del{position:absolute;inset-inline-end:8px;top:6px;width:36px;height:36px;border-radius:50%;font-size:16px;color:#ffb9a8}
+.del:hover{background:rgba(214,84,64,.3)}
+.msgs{grid-column:1/-1;padding-inline-start:18px;font-size:14.5px;line-height:1.6;color:#f0d59b}
+.msgs .bad{color:#ffab98;font-weight:600}
+.plus{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;border-radius:16px;border:2px dashed rgba(233,185,90,.55);color:#ffe3a6;font-weight:600;font-size:18px}
+.plus b{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:linear-gradient(180deg,#ffe6a8,#e9b34f 55%,#cb8d32);color:#2a1a07;font-size:27px;line-height:1}
+.plus:hover{background:rgba(233,185,90,.1)}
+.sheet footer{width:100%;justify-content:flex-start;margin:0;gap:8px 14px}
+.sheet .primary{min-height:44px;font-size:20px;padding:.2em 2.2em}
+.sheet .link{font-size:15px;padding:.2em .3em}
+#editHint{flex:1 1 220px;text-align:end;font-size:14px;line-height:1.5;color:#cbb994}
+@media (max-width:700px){.card{grid-template-columns:minmax(0,1fr)}.group.correct{padding-inline-end:0}.wrong .boxes{grid-template-columns:repeat(2,minmax(0,1fr))}#editHint{text-align:start}}
+@media (max-height:430px){.sheet h2{font-size:17px}.sheet .ghost{min-height:36px;font-size:15px}#editHint{display:none}.panel.sheet{padding:8px 12px;gap:6px}.sheet .primary{min-height:38px;font-size:17px}}
 @media (max-height:430px){.panel{gap:7px}.panel.hero .lead{display:none}.primary{min-height:42px}.link{min-height:34px}}
 @media (prefers-reduced-motion:reduce){#rotate .ph{animation:none;transform:rotate(90deg)}}

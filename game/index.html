@@ -43,6 +43,7 @@
       <div id="levels" role="radiogroup" aria-label="المستوى"></div>
       <button type="button" class="primary" data-act="start">ابدأ</button>
       <button type="button" class="link" data-act="credits">المصادر</button>
+      <button type="button" class="ghost" id="editBtn" data-act="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19.4 8.8a2 2 0 0 0 0-2.8l-1.4-1.4a2 2 0 0 0-2.8 0L4 15.8zM13.4 6.4l4.2 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>تعديل الأسئلة</span></button>
     </div>
   </div>
 </section>
@@ -70,6 +71,27 @@
 
 <section class="screen dim" id="credits" inert>
   <div class="panel result"><header><h2>المصادر</h2></header><ul id="credList"></ul><footer><button type="button" class="primary" data-act="back">رجوع</button></footer></div>
+</section>
+
+<section class="screen dim" id="edit" inert>
+  <div class="panel sheet">
+    <header>
+      <h2>تعديل الأسئلة <small id="editCount"></small></h2>
+      <div class="tools">
+        <button type="button" class="ghost" id="editImport">إدراج من إكسل</button>
+        <button type="button" class="ghost" id="editExport">تنزيل ملف إكسل</button>
+      </div>
+      <input type="file" id="editFile" accept=".xlsx,.xls,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden>
+    </header>
+    <div id="editNote" role="status" hidden></div>
+    <div id="editList"></div>
+    <footer>
+      <button type="button" class="primary" id="editSave">حفظ</button>
+      <button type="button" class="ghost" id="editCancel">إلغاء</button>
+      <button type="button" class="link" id="editReset">استعادة الأسئلة الأصلية</button>
+      <p id="editHint"></p>
+    </footer>
+  </div>
 </section>
 
 <section class="screen dim" id="error" inert><div class="panel small"><h2>تعذّر التشغيل</h2><p class="lead" id="errText"></p><button type="button" class="primary" data-act="reload">إعادة المحاولة</button></div></section>
