@@ -42,19 +42,10 @@ export class Stage {
     this.buildHud();
   }
 
-  /* درجة الأداء. الأخف: الخلفية تُجمع في صورة واحدة تُحدَّث عشرين مرة في الثانية، والتضبيب أخشن، ولا ضبابية حركة */
+  /* درجة الأداء. الأخف: بكسلات أقل، والتضبيب أخشن، ولا ضبابية حركة. والألوان واحدة في كل درجة */
   setQuality(q) {
     this.quality = q;
     this.blur.quality = q ? 2 : 3;
-    this.cached = null;
-  }
-
-  cacheBackdrop() {
-    const on = this.quality === 2;
-    if (this.cached !== on) {
-      this.backdrop.cacheAsTexture(on ? { resolution: Math.min(1, this.view.res), antialias: false } : false);
-      this.cached = on;
-    } else if (on && this.frame % 3 === 0) this.backdrop.updateCacheTexture();
   }
 
   /* ---------- المقاسات ---------- */
@@ -74,7 +65,7 @@ export class Stage {
   setScene(scene) {
     if (this.scene === scene) return;
     for (const l of [this.backdrop, this.table, this.air, this.stand, this.boardLayer]) l.removeChildren();
-    this.scene = scene; this.cached = null;
+    this.scene = scene;
     if (!scene) return;
     this.backdrop.addChild(scene.backdrop); this.table.addChild(scene.table);
     if (scene.air) this.air.addChild(scene.air);
@@ -311,7 +302,6 @@ export class Stage {
     this.backdrop.position.set(Math.sin(t * 0.21) * 5 - x * 0.4, Math.sin(t * 0.17 + 1) * 3 - y * 0.35);
     this.updatePlates(dt);
     this.scene.update(S, dt, this);
-    this.cacheBackdrop();
     this.updateHud(dt);
     if (S.focus > 0.004) { this.blur.strength = 9 * S.focus * this.view.s * 1.6; this.blur.resolution = [0.5, 0.4, 0.3][this.quality]; if (!this.far.filters?.length) this.far.filters = [this.blur]; }
     else if (this.far.filters?.length) this.far.filters = [];

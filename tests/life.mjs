@@ -109,6 +109,20 @@ const TESTS = {
     return { errors: errors.filter(e => !/CONTEXT_LOST|context lost/i.test(e)), ctx: own };
   },
 
+  async 'جهاز ضعيف'(t) {
+    /* ذاكرته جيجتان: يبدأ بأخف درجة، وخلفية التقديم مضببة في كل إطار بلا وميض */
+    const { page, errors, ctx } = await open(browser, srv.url, 'phone', `seed=life&level=hard&scene=${scene}`, p => p.addInitScript(() => Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => 2 })));
+    await ready(page); await start(page); await until(page, 'pick');
+    const r = await page.evaluate(async () => {
+      const g = __game, gl = g.renderer.gl, W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, w = W * 0.24 | 0, h = H * 0.4 | 0, px = new Uint8Array(w * h * 4), out = [];
+      g.choose(g.match.round.plates.find(p => p.correct).id); await g.run(2.2);
+      for (let i = 0; i < 12; i++) { g.step(1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(W * 0.06 | 0, H * 0.1 | 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); let k = 0; for (let j = 0; j < px.length - 4; j += 4) k += Math.abs(px[j + 1] - px[j + 5]); out.push(k / (w * h)); await new Promise(f => setTimeout(f, 8)); }
+      return { q: g.stage.quality, swing: Math.max(...out) / Math.min(...out) };
+    });
+    t(r.q === 2 && r.swing < 1.25, `يبدأ بأخف درجة، والخلفية ثابتة بين الإطارات (أكبر تفاوت ${Math.round(r.swing * 100 - 100)}٪)`, r);
+    return { errors, ctx };
+  },
+
   async 'إنترنت بطيء'(t) {
     const slow = await serve(['--slow', '4']);
     try {
