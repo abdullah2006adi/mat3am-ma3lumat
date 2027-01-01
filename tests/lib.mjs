@@ -11,7 +11,7 @@ mkdirSync(SHOTS, { recursive: true });
 
 const freePort = () => new Promise(r => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => r(port)); }); });
 
-/* لاختبار النسخة المنشورة بدل التي على الجهاز: GAME_URL=https://…/matbakh-ma3lumat/ */
+/* لاختبار النسخة المنشورة بدل التي على الجهاز: GAME_URL=https://…/mat3am-ma3lumat/ */
 const LIVE = process.env.GAME_URL || '', OWN = LIVE ? [new URL(LIVE).hostname] : ['127.0.0.1', 'localhost'];
 
 export async function serve(extra = []) {
