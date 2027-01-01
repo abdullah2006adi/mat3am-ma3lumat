@@ -30,6 +30,10 @@ const slow = [50, 35, 14], cases = [
   ['سقف 30 ثم يثقل المشهد فعلاً', run(t => (t < 20 ? [5, 3, 2] : [60, 40, 20]), { hz: 30 }), r => r.grade === 2 && r.log.length === 4],
   ['المشهد خفيف ثم يثقل في منتصف اللعب', run(t => (t < 15 ? [12, 8, 5] : slow)), r => r.grade === 2 && r.log.length === 1 && r.log[0][0] < 18],
 ];
+/* جهاز رديء المواصفات يبدأ بدرجة أقل: يبقى عليها إن لحق، وينزل إن عجز، ولا يصعد فوقها */
+const from = (start, fps) => { const p = new Pace(start); for (let t = 0; t < 12; t += 1 / fps) p.feed(1 / fps); return p.grade; };
+for (const [name, r, want] of [['ضعيف المواصفات يلحق', from(1, 60), 1], ['ضعيف المواصفات يعجز', from(1, 20), 2], ['ضعيف جداً', from(2, 60), 2], ['سليم المواصفات', from(0, 60), 0]]) cases.push([name, r, x => x === want]);
+
 let failed = 0;
 for (const [name, r, ok] of cases) if (!ok(r)) { failed++; console.log(`✗ ${name}: ${JSON.stringify(r)}`); }
 console.log(failed ? `✗ خفض الجودة: ${failed} من ${cases.length}` : `✓ خفض الجودة التلقائي: ${cases.length} جهازاً مفترضاً، 0 خطأ`);

@@ -12,7 +12,8 @@ const CAP = 28;             /* سقف المتصفح لا ينزل بالسرع�
 const STALL = 0.25;         /* توقف عابر (تحميل أو تبديل نافذة) لا يدخل في القياس */
 
 export class Pace {
-  constructor() { this.grade = 0; this.base = 0; this.capped = false; this.clear(OPENING); }
+  /* start: درجة البداية، من مواصفات الجهاز */
+  constructor(start = 0) { this.start = this.grade = start; this.base = 0; this.capped = false; this.clear(OPENING); }
 
   clear(skip) { this.t = this.n = this.bad = 0; this.skip = skip; }
   move(grade) { this.grade = grade; this.clear(SETTLE); return grade; }
@@ -32,7 +33,7 @@ export class Pace {
       this.base = 0;
       if (!useless) return null;
       this.capped = true;
-      return this.move(0);
+      return this.move(this.start);
     }
 
     if (this.grade === 2) return null;

@@ -38,7 +38,9 @@ const store = { get(k) { try { return localStorage.getItem('suhoon.' + k); } cat
 /* درجات الأداء: 0 كاملة، 1 أخف، 2 أخفها. أقصى عدد بكسلات لكل درجة.
    النص لا ينزل عن بكسلين لكل نقطة على الجوال، ولا عن بكسل على الكمبيوتر، في أي درجة */
 const PIXELS = [4.4e6, 2.1e6, 1.35e6];
-let quality = 0;
+/* جهاز رديء المواصفات يبدأ بجودة أقل: 4 جيجا ذاكرة فأقل: الدرجة 1، وجيجتان فأقل: الدرجة 2. وما لا يعلن ذاكرته (مثل iPhone) يبدأ كاملاً، وتحكم عليه سرعته */
+const MEMORY = navigator.deviceMemory || 8;
+let quality = MEMORY <= 2 ? 2 : MEMORY <= 4 ? 1 : 0;
 function fit() {
   if (!stage) return;
   const w = innerWidth, h = innerHeight, cs = getComputedStyle(document.getElementById('insets')), px = k => parseFloat(cs[k]) || 0;
@@ -55,7 +57,7 @@ function fit() {
 const room = () => ui.room(S.chef?.stay ? skin.chefWidth(S.chef.mood) : 0);
 
 /* يخفّض المؤثرات حين يعجز الجهاز، ولا يمس وضوح النصوص. يبدأ القياس وشاشة البداية ظاهرة */
-const pace = new Pace();
+const pace = new Pace(quality);
 function watch(dt) {
   if (TEST || document.hidden || skin.loading) return;
   const q = pace.feed(dt);
@@ -192,7 +194,7 @@ async function boot() {
   tick();
   const camera = new Camera(cam);
   stage = new Stage({ renderer, camera, state: S });
-  stage.clock = clock;
+  stage.clock = clock; stage.setQuality(quality);
   skin = new Skin({ stage, camera, base: BASE, films: FILMS });
   input = new Input({ canvas, stage, state: S, machine, clock, audio });
   director = new Director({ clock, state: S, machine, skin, audio, input });

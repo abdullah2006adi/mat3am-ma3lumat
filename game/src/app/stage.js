@@ -46,7 +46,7 @@ export class Stage {
   setQuality(q) {
     this.quality = q;
     this.blur.quality = q ? 2 : 3;
-    this.cached = false;
+    this.cached = null;
   }
 
   cacheBackdrop() {
