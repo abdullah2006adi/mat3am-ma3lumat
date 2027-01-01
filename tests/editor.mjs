@@ -35,7 +35,12 @@ t(JSON.stringify((await cards()).at(-1)) === JSON.stringify({ text: 'من ألو
 await page.click('#editSave');
 t(await screen() === 'edit' && /لم يُحفظ/.test(await note()) && !(await saved()), 'السؤال الناقص لا يُحفظ والسبب يظهر', await note());
 await page.screenshot({ path: SHOTS + 'edit-bad.png' });
-for (const [i, w] of ['الأحمر', 'الأزرق', 'الأسود', 'الأصفر'].entries()) await page.locator('.card').last().locator('.wrong input').nth(i).fill(w);
+for (const w of ['الأحمر', 'الأزرق', 'الأسود', 'الأصفر', 'خطأ']) { await page.locator('.card').last().locator('.wrong .more').click(); await page.keyboard.type(w); }
+t(JSON.stringify((await cards()).at(-1).wrong) === JSON.stringify(['الأحمر', 'الأزرق', 'الأسود', 'الأصفر', 'خطأ']), 'زر (+) في آخر السطر يضيف إجابة', (await cards()).at(-1));
+await page.locator('.card').last().locator('.wrong input').last().fill(''); await page.keyboard.press('Tab'); await page.waitForTimeout(350);
+t(await page.locator('.card').last().locator('.wrong input').count() === 4, 'مسح نص الإجابة يحذفها');
+const wide = await page.evaluate(() => [...document.querySelectorAll('.chip input')].filter(i => i.scrollWidth > i.clientWidth + 1).map(i => i.value));
+t(!wide.length, 'كل خانة تتسع لنصها كاملاً', wide);
 await page.locator('.card').first().locator('.del').click();
 t((await cards()).length === original.length && /حُذف/.test(await note()), 'زر الحذف', await note());
 await notes('تراجع').click();

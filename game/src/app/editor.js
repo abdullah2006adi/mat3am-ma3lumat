@@ -1,4 +1,4 @@
-/* شاشة «تعديل الأسئلة»: بطاقة لكل سؤال، فيها خانة السؤال وبجانبها الإجابات الصحيحة وتحتها غير الصحيحة.
+/* شاشة «تعديل الأسئلة»: بطاقة لكل سؤال: خانته، وبجانبها سطر الإجابات الصحيحة وتحته سطر غير الصحيحة، وفي آخر كل سطر زر (+).
    لا يُحفظ شيء حتى يضغط المستخدم «حفظ». */
 
 import { LEVELS, QUESTIONS_PER_GAME, SCENE_ORDER } from '../../settings.js';
@@ -9,7 +9,8 @@ import { $, count, el } from './ui.js';
 
 const most = k => Math.max(...Object.values(LEVELS).map(l => l[k]));
 const GROUPS = { correct: { title: 'الإجابات الصحيحة', hint: 'إجابة صحيحة', boxes: most('correct') }, wrong: { title: 'الإجابات غير الصحيحة', hint: 'إجابة غير صحيحة', boxes: most('wrong') } };
-const MAX_BOXES = 16, LONG_LINK = 4000;      /* رابط أطول من ذلك قد تقطعه بعض تطبيقات المراسلة */
+const TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.8v5.4m3.6-5.4v5.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const LONG_LINK = 4000;      /* رابط أطول من ذلك قد تقطعه بعض تطبيقات المراسلة */
 const FORMAT = 'اجعل في الصف الأول العناوين: «السؤال»، ثم «إجابة صحيحة» لكل عمود صحيح، ثم «إجابة غير صحيحة» لكل عمود غير صحيح.';
 const howMany = n => count(n, 'سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالاً');
 
@@ -21,7 +22,7 @@ export class Editor {
     this.plus = el('button', 'plus'); this.plus.type = 'button'; this.plus.append(el('b', '', '+'), 'إضافة سؤال');
     this.plus.addEventListener('click', () => { const c = this.add(); this.touch(); c.scrollIntoView({ block: 'center' }); $('textarea', c).focus(); });
     this.list.append(this.plus);
-    $('#editHint').textContent = `تُحفظ التعديلات على هذا الجهاز وحده. وكل لعبة تعرض ${QUESTIONS_PER_GAME} أسئلة من القائمة.`;
+    $('#editHint').textContent = `يُحفظ التعديل على هذا الجهاز وحده. لحذف إجابة امسح نصها. في كل لعبة ${QUESTIONS_PER_GAME} أسئلة، وللمستوى الصعب ${GROUPS.correct.boxes} إجابات صحيحة و${GROUPS.wrong.boxes} غير صحيحة.`;
 
     const on = (id, f) => $(id).addEventListener('click', f);
     on('#editSave', () => this.commit());
@@ -31,13 +32,16 @@ export class Editor {
     on('#editExport', () => this.export());
     on('#editShare', () => this.share());
     this.file.addEventListener('change', () => { const f = this.file.files[0]; this.file.value = ''; if (f) this.import(f); });
-    this.list.addEventListener('input', e => { this.grow(e.target); this.touch(); });
+    this.list.addEventListener('input', e => { this.size(e.target); this.touch(); });
+    this.list.addEventListener('focusout', e => { if (e.target.matches('.chip input')) this.tidy(e.target); });
     this.list.addEventListener('change', () => this.check());
     this.list.addEventListener('paste', e => this.paste(e));
-    /* «إدخال» ينقل إلى الخانة التالية */
+    /* «إدخال» بعد آخر إجابة يفتح خانة أخرى، وفي خانة فارغة ينقل إلى ما بعدها */
     this.list.addEventListener('keydown', e => {
       if (e.key !== 'Enter' || e.isComposing || !e.target.matches('input,textarea')) return;
-      e.preventDefault(); const f = [...this.list.querySelectorAll('input,textarea')]; (f[f.indexOf(e.target) + 1] || this.plus).focus();
+      e.preventDefault(); const boxes = e.target.closest('.boxes');
+      if (boxes && e.target.value.trim() && e.target === [...boxes.querySelectorAll('input')].at(-1)) return this.more(boxes);
+      const f = [...this.list.querySelectorAll('input,textarea')]; (f[f.indexOf(e.target) + 1] || this.plus).focus();
     });
   }
 
@@ -49,31 +53,41 @@ export class Editor {
 
   /* ---------- البطاقة ---------- */
   add(q = {}, before = this.plus) {
-    const card = el('article', 'card'), ask = el('label', 'ask'), box = el('textarea'), del = el('button', 'del', '✕');
+    const card = el('article', 'card'), ask = el('div', 'ask'), box = el('textarea'), del = el('button', 'del'), sets = el('div', 'sets');
+    del.innerHTML = TRASH;
     card.keep = Object.fromEntries(Object.entries(q).filter(([k]) => !['text', 'correct', 'wrong'].includes(k)));      /* المشهد والمعرّف إن وُجدا */
     box.rows = 2; box.value = q.text || ''; box.placeholder = 'اكتب السؤال هنا';
     del.type = 'button'; del.addEventListener('click', () => this.remove(card));
-    ask.append(el('span', 'name'), box); card.append(del, ask);
+    ask.append(el('span', 'name'), del, box); card.append(ask, sets);
     for (const [k, g] of Object.entries(GROUPS)) {
-      const set = el('div', `group ${k}`), boxes = el('div', 'boxes'); set.dataset.kind = k;
+      const set = el('div', `group ${k}`), boxes = el('div', 'boxes'), more = el('button', 'more', '+'); set.dataset.kind = k;
       set.setAttribute('role', 'group'); set.setAttribute('aria-label', g.title);
-      set.append(el('span', 'name', g.title), boxes); card.append(set);
-      const values = q[k] || []; for (let i = 0; i < Math.min(MAX_BOXES, Math.max(g.boxes, values.length)); i++) this.box(boxes, k, values[i]);
+      more.type = 'button'; more.setAttribute('aria-label', `إضافة ${g.hint}`);
+      more.addEventListener('pointerdown', e => e.preventDefault());      /* يبقى المؤشر في خانته حتى تكتمل الضغطة، فلا يتحرك الزر من تحتها */
+      more.addEventListener('click', () => this.more(boxes));
+      boxes.append(more); set.append(el('span', 'name', g.title), boxes); sets.append(set);
+      for (const v of q[k]?.length ? q[k] : ['']) this.box(boxes, v);
     }
     card.append(Object.assign(el('ul', 'msgs'), { hidden: true }));
     this.list.insertBefore(card, before); this.number();
     return card;
   }
 
-  box(boxes, kind, value = '') {
-    const i = el('input'); i.type = 'text'; i.value = value; i.placeholder = GROUPS[kind].hint; i.autocomplete = 'off'; i.setAttribute('aria-label', `${GROUPS[kind].hint} ${boxes.children.length + 1}`);
-    boxes.append(i); return i;
+  /* خانة إجابة قبل زر (+)، عرضها بقدر نصها */
+  box(boxes, value = '') {
+    const chip = el('span', 'chip'), i = el('input'); i.type = 'text'; i.size = 1; i.placeholder = 'إجابة'; i.autocomplete = 'off';
+    i.setAttribute('aria-label', `${GROUPS[boxes.parentNode.dataset.kind].hint} ${boxes.children.length}`);
+    chip.append(i); boxes.insertBefore(chip, boxes.lastChild); this.write(i, value); return i;
   }
+  write(input, value) { input.value = value; this.size(input); }
+  size(input) { if (input.parentNode.matches('.chip')) input.parentNode.dataset.text = input.value || input.placeholder; }
 
-  /* امتلأت الخانات كلها: تظهر خانة أخرى */
-  grow(input) {
-    const boxes = input.closest('.boxes');
-    if (boxes && boxes.children.length < MAX_BOXES && [...boxes.children].every(x => x.value.trim())) this.box(boxes, boxes.parentNode.dataset.kind);
+  /* خانة فارغة في المجموعة، جديدة إن لم توجد */
+  more(boxes) { ([...boxes.querySelectorAll('input')].find(i => !i.value.trim()) || this.box(boxes)).focus(); }
+
+  /* من مسح إجابة وخرج من خانتها فقد حذفها. وتبقى خانة واحدة في كل مجموعة */
+  tidy(input) {
+    setTimeout(() => { const chip = input.closest('.chip'); if (chip && !input.value.trim() && document.activeElement !== input && chip.parentNode?.querySelectorAll('.chip').length > 1) chip.remove(); }, 250);
   }
 
   number() {
@@ -97,7 +111,7 @@ export class Editor {
   /* ---------- الفحص ---------- */
   check() {
     const rows = this.cards.map(card => ({ card, q: this.read(card) })), used = rows.filter(({ q }) => q.text || q.correct.length || q.wrong.length);
-    const r = checkQuestions(used.map(x => x.q), { scenes: SCENE_ORDER, minCorrect: GROUPS.correct.boxes, minWrong: GROUPS.wrong.boxes });
+    const r = checkQuestions(used.map(x => x.q), { scenes: SCENE_ORDER, minCorrect: 1, minWrong: 1 });
     for (const { card } of rows) card.bad = null;
     used.forEach(({ card, q }, i) => {
       const own = [!q.text && 'اكتب نص السؤال.', !q.correct.length && 'اكتب إجابة صحيحة واحدة على الأقل.', !q.wrong.length && 'اكتب إجابة غير صحيحة واحدة على الأقل.'].filter(Boolean);
@@ -186,9 +200,9 @@ export class Editor {
     const rows = parseText(text.includes('\t') ? text : text.trim()), boxes = e.target.closest?.('.boxes');
     if (boxes) {
       e.preventDefault();
-      const kind = boxes.parentNode.dataset.kind; let i = [...boxes.children].indexOf(e.target);
-      for (const v of (text.includes('\t') ? rows.flat() : text.split(/\r?\n/)).map(x => x.trim()).filter(Boolean)) { if (i >= MAX_BOXES) break; (boxes.children[i++] || this.box(boxes, kind)).value = v; }
-      this.grow(boxes.lastChild); this.touch(); this.check();
+      const old = [...boxes.querySelectorAll('input')]; let i = old.indexOf(e.target);
+      for (const v of (text.includes('\t') ? rows.flat() : text.split(/\r?\n/)).map(x => x.trim()).filter(Boolean)) this.write(old[i++] || this.box(boxes), v);
+      this.touch(); this.check();
     } else if (text.includes('\t')) {
       const r = tableToQuestions(rows); if (!r.questions.length) return;
       e.preventDefault(); this.offer(r.questions, r.guessed);
