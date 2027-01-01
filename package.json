@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "صحون الإجابات: لعبة تعليمية عربية تعمل في المتصفح",
+  "description": "مطعم المعلومات: لعبة تعليمية عربية تعمل في المتصفح",
   "scripts": {
     "serve": "node tools/serve.mjs",
     "check": "node tools/check-questions.mjs",
